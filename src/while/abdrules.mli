@@ -15,7 +15,8 @@ module Abdrule :
      and type defs_t = Seplog.Defs.t
 
 val dest_sh_seq :
-  Seplog.Form.t * 'a -> (Generic.Ord_constraints.t * Program.SH.symheap) * 'a
+  Program.Seq.t ->
+  (Generic.Ord_constraints.t * Program.SH.symheap) * Program.Cmd.t
 
 val last_pred : int ref
 val get_fresh_ident : unit -> Seplog.Predsym.t
@@ -35,22 +36,8 @@ val is_sat : Seplog.Defs.t -> bool
 val ex_falso_axiom : Abdrule.t
 val symex_empty_axiom : Abdrule.t
 val lhs_disj_to_symheaps : Abdrule.t
-
-val eq_subst_ex :
-  Seplog.Form.t * 'a ->
-  (((Seplog.Form.t * 'a) * Generic.Tagpairs.t * Generic.Tagpairs.t) list
-  * string)
-  list
-
-val simpl_deqs :
-  Seplog.Form.t * 'a ->
-  ((((Generic.Ord_constraints.t * Program.SH.symheap list) * 'a)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
+val eq_subst_ex : Seqtactics.t
+val simpl_deqs : Seqtactics.t
 val simplify : Abdrule.t
 val wrap : Abdrule.t -> Abdrule.t
 val symex_stop_axiom : Abdrule.t

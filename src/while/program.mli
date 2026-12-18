@@ -66,62 +66,62 @@ module Cmd : sig
   and basic_t = { label : int option; cmd : cmd_t }
   and t = basic_t list
 
-  val get_cmd : basic_t list -> cmd_t
-  val get_cont : 'a list -> 'a list
-  val split : 'a list -> 'a list * 'a list
-  val is_empty : 'a list -> bool
-  val is_not_empty : 'a list -> bool
-  val is_assign : basic_t list -> bool
-  val is_load : basic_t list -> bool
-  val is_store : basic_t list -> bool
-  val is_new : basic_t list -> bool
-  val is_free : basic_t list -> bool
-  val is_stop : basic_t list -> bool
-  val is_return : basic_t list -> bool
-  val is_skip : basic_t list -> bool
-  val is_proc_call : basic_t list -> bool
-  val is_assert : basic_t list -> bool
-  val is_basic : basic_t list -> bool
-  val is_final : basic_t list -> bool
-  val is_if : basic_t list -> bool
-  val is_ifelse : basic_t list -> bool
-  val is_while : basic_t list -> bool
+  val get_cmd : t -> cmd_t
+  val get_cont : t -> t
+  val split : t -> t * t
+  val is_empty : t -> bool
+  val is_not_empty : t -> bool
+  val is_assign : t -> bool
+  val is_load : t -> bool
+  val is_store : t -> bool
+  val is_new : t -> bool
+  val is_free : t -> bool
+  val is_stop : t -> bool
+  val is_return : t -> bool
+  val is_skip : t -> bool
+  val is_proc_call : t -> bool
+  val is_assert : t -> bool
+  val is_basic : t -> bool
+  val is_final : t -> bool
+  val is_if : t -> bool
+  val is_ifelse : t -> bool
+  val is_while : t -> bool
   val mklc : cmd_t -> basic_t
-  val mk_basic : cmd_t -> basic_t list
-  val mk_assign : Seplog.Term.t -> Seplog.Term.t -> basic_t list
-  val mk_load : Seplog.Term.t -> Seplog.Term.t -> string -> basic_t list
-  val mk_store : Seplog.Term.t -> string -> Seplog.Term.t -> basic_t list
-  val mk_new : Seplog.Term.t -> basic_t list
-  val mk_free : Seplog.Term.t -> basic_t list
-  val mk_stop : basic_t list
-  val mk_return : basic_t list
-  val mk_skip : basic_t list
-  val mk_proc_call : string -> Seplog.Term.FList.t -> basic_t list
-  val mk_assert : Seplog.Form.t -> basic_t list
-  val mk_if : Cond.t -> t -> basic_t list
-  val mk_ifelse : Cond.t -> t -> t -> basic_t list
-  val mk_while : Cond.t -> t -> basic_t list
-  val mk_seq : 'a list -> 'a list -> 'a list
-  val mk_from_list : 'a list list -> 'a list
+  val mk_basic : cmd_t -> t
+  val mk_assign : Seplog.Term.t -> Seplog.Term.t -> t
+  val mk_load : Seplog.Term.t -> Seplog.Term.t -> string -> t
+  val mk_store : Seplog.Term.t -> string -> Seplog.Term.t -> t
+  val mk_new : Seplog.Term.t -> t
+  val mk_free : Seplog.Term.t -> t
+  val mk_stop : t
+  val mk_return : t
+  val mk_skip : t
+  val mk_proc_call : string -> Seplog.Term.FList.t -> t
+  val mk_assert : Seplog.Form.t -> t
+  val mk_if : Cond.t -> t -> t
+  val mk_ifelse : Cond.t -> t -> t -> t
+  val mk_while : Cond.t -> t -> t
+  val mk_seq : t -> t -> t
+  val mk_from_list : t list -> t
   val parse_cmd_opt : (cmd_t option, 'a) MParser.t
   val parse : (t, 'a) MParser.t
-  val dest_cmd : (cmd_t -> 'a) -> basic_t list -> 'a
-  val dest_stop : basic_t list -> unit
-  val dest_return : basic_t list -> unit
-  val dest_skip : basic_t list -> unit
-  val dest_assign : basic_t list -> Seplog.Term.t * Seplog.Term.t
-  val dest_load : basic_t list -> Seplog.Term.t * Seplog.Term.t * string
-  val dest_store : basic_t list -> Seplog.Term.t * string * Seplog.Term.t
-  val dest_new : basic_t list -> Seplog.Term.t
-  val dest_free : basic_t list -> Seplog.Term.t
-  val dest_deref : basic_t list -> Seplog.Term.t
-  val dest_if : basic_t list -> Cond.t * t
-  val dest_ifelse : basic_t list -> Cond.t * t * t
-  val dest_while : basic_t list -> Cond.t * t
-  val dest_branching : basic_t list -> Cond.t
-  val dest_proc_call : basic_t list -> string * Seplog.Term.FList.t
-  val dest_assert : basic_t list -> Seplog.Form.t
-  val dest_empty : 'a list -> unit
+  val dest_cmd : (cmd_t -> 'a) -> t -> 'a
+  val dest_stop : t -> unit
+  val dest_return : t -> unit
+  val dest_skip : t -> unit
+  val dest_assign : t -> Seplog.Term.t * Seplog.Term.t
+  val dest_load : t -> Seplog.Term.t * Seplog.Term.t * string
+  val dest_store : t -> Seplog.Term.t * string * Seplog.Term.t
+  val dest_new : t -> Seplog.Term.t
+  val dest_free : t -> Seplog.Term.t
+  val dest_deref : t -> Seplog.Term.t
+  val dest_if : t -> Cond.t * t
+  val dest_ifelse : t -> Cond.t * t * t
+  val dest_while : t -> Cond.t * t
+  val dest_branching : t -> Cond.t
+  val dest_proc_call : t -> string * Seplog.Term.FList.t
+  val dest_assert : t -> Seplog.Form.t
+  val dest_empty : t -> unit
   val number : t -> t
   val cmd_terms : cmd_t -> Seplog.Term.Set.t
   val terms : t -> Seplog.Term.Set.t
@@ -140,7 +140,7 @@ module Cmd : sig
   val pp_lcmd : ?abbr:bool -> int -> Format.formatter -> basic_t -> unit
   val pp : ?abbr:bool -> int -> Format.formatter -> t -> unit
   val to_string : t -> string
-  val strip_asserts : basic_t list -> basic_t list
+  val strip_asserts : t -> t
   val is_while_prog : t -> bool
   val get_dependencies : t -> Lib.Strng.Set.t
 end
@@ -153,22 +153,18 @@ module Seq : sig
 
   val tagset_one : Generic.Tags.t
   val tagpairs_one : Generic.Tagpairs.t
-  val tags : Seplog.Form.t * 'a -> Generic.Tags.t
-  val tag_pairs : Seplog.Form.t * 'a -> Generic.Tagpairs.t
-  val vars : Seplog.Form.t * 'a -> Seplog.Term.Set.t
-  val terms : Seplog.Form.t * 'a -> Seplog.Term.Set.t
-  val subst : Seplog.Subst.t -> Seplog.Form.t * 'a -> Seplog.Form.t * 'a
-  val to_string : Seplog.Form.t * Cmd.t -> string
-  val pp : Format.formatter -> Seplog.Form.t * Cmd.t -> unit
-  val equal : Seplog.Form.t * Cmd.t -> Seplog.Form.t * Cmd.t -> bool
-  val equal_upto_tags : Seplog.Form.t * Cmd.t -> Seplog.Form.t * Cmd.t -> bool
-  val subsumed : Seplog.Form.t * Cmd.t -> Seplog.Form.t * Cmd.t -> bool
-
-  val subsumed_upto_tags :
-    Seplog.Form.t * Cmd.t -> Seplog.Form.t * Cmd.t -> bool
-
-  val subst_tags :
-    Generic.Tagpairs.t -> Seplog.Form.t * 'a -> Seplog.Form.t * 'a
+  val tags : t -> Generic.Tags.t
+  val tag_pairs : t -> Generic.Tagpairs.t
+  val vars : t -> Seplog.Term.Set.t
+  val terms : t -> Seplog.Term.Set.t
+  val subst : Seplog.Subst.t -> t -> t
+  val to_string : t -> string
+  val pp : Format.formatter -> t -> unit
+  val equal : t -> t -> bool
+  val equal_upto_tags : t -> t -> bool
+  val subsumed : t -> t -> bool
+  val subsumed_upto_tags : t -> t -> bool
+  val subst_tags : Generic.Tagpairs.t -> t -> t
 end
 
 val program_vars : Seplog.Term.Set.t ref
@@ -178,11 +174,8 @@ val fresh_fvar : Seplog.Term.Set.t -> Seplog.Term.t
 val fresh_fvars : Seplog.Term.Set.t -> int -> Seplog.Term.t list
 val fresh_evar : Seplog.Term.Set.t -> Seplog.Term.t
 val fresh_evars : Seplog.Term.Set.t -> int -> Seplog.Term.t list
-
-val freshen_case_by_seq :
-  Seplog.Form.t * 'a -> Seplog.Indrule.t -> Seplog.Indrule.t
-
+val freshen_case_by_seq : Seq.t -> Seplog.Indrule.t -> Seplog.Indrule.t
 val parse_fields : (unit, 'a) MParser.t
 val parse_precondition : ?allow_tags:bool -> (Seplog.Form.t, 'a) MParser.t
-val parse : (Seplog.Form.t * Cmd.t, 'a) MParser.t
-val of_channel : in_channel -> Seplog.Form.t * Cmd.t
+val parse : (Seq.t, 'a) MParser.t
+val of_channel : in_channel -> Seq.t

@@ -38,6 +38,6 @@ val skip_item : (unit, state) MParser.t
 val parse_item : (unit, state) MParser.t
 val parse_seq_part : (unit, state) MParser.t
 val parse_entl : (state, state) MParser.t
-val of_channel : in_channel -> (Form.t * Form.t) * Defs.t
+val of_channel : in_channel -> Seq.t * Defs.t
 val parse_sat : (state, state) MParser.t
 val defs_of_channel : in_channel -> Defs.t * Form.t

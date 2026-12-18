@@ -15,44 +15,14 @@ val product_subsumed_upto_tags : Prod.t -> Prod.t -> bool
 val ex_falso_axiom : Rule.t
 val id_axiom : Rule.t
 val axioms : Rule.t ref
-
-val eq_subst_rule :
-  Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val simplify_eqs :
-  Seqtactics.seq_t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
+val eq_subst_rule : Seqtactics.t
+val simplify_eqs : Seqtactics.t
 val bijections : Lib.Strng.Set.t
-
-val bij_eqs :
-  Form.t * 'a ->
-  (((Form.t * 'a) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string) list
-
-val func_eqs :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val eq_ex_subst_rule :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val simpl_rhs :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val simplify_rules :
-  (Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list)
-  list
-
+val bij_eqs : Seqtactics.t
+val func_eqs : Seqtactics.t
+val eq_ex_subst_rule : Seqtactics.t
+val simpl_rhs : Seqtactics.t
+val simplify_rules : Seqtactics.t list
 val simplify_seq : Seqtactics.t
 val simplify : Rule.t
 val wrap : Seqtactics.t -> Rule.t
@@ -65,23 +35,10 @@ val gen_right_rules : string * Case.t list -> Rule.t list
 val gen_left_rules : string * Case.t list -> Rule.t
 
 val matches_fun :
-  Seqtactics.seq_t ->
-  Seqtactics.seq_t ->
-  ((Generic.Tagpairs.t * string) * Term.substitution) list
+  Seq.t -> Seq.t -> ((Generic.Tagpairs.t * string) * Term.substitution) list
 
-val subst_rule :
-  Term.substitution ->
-  Seqtactics.seq_t ->
-  Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val weaken :
-  Seqtactics.seq_t ->
-  Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
+val subst_rule : Term.substitution -> Seq.t -> Seqtactics.t
+val weaken : Seq.t -> Seqtactics.t
 val dobackl : int -> Rule.proof_t -> (int list * Rule.proof_t) list
 val fold : string * Case.t list -> Rule.t
 val rules : Rule.t ref
