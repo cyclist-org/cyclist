@@ -4,7 +4,6 @@ include Lib.OrderedContainer with type elt = Asl_array.t
 
 val subst : Asl_subst.t -> t -> t
 val terms : t -> Asl_term.Set.t
-val vars : t -> Asl_term.Set.t
 val to_string_list : t -> string list
 
 val subsumed : ?total:bool -> Asl_uf.t -> t -> t -> bool

@@ -7,14 +7,6 @@ type t = Asl_term.t Asl_term.Map.t [@@deriving compare, equal, hash]
 
 let bindings m = Asl_term.Map.bindings m
 let empty = Asl_term.Map.empty
-let is_empty = Asl_term.Map.is_empty
-
-let all_members_of m m' =
-  let mem (k, v) bs =
-    Blist.exists (fun (k', v') -> Asl_term.equal k k' && Asl_term.equal v v') bs
-  in
-  let bs' = Asl_term.Map.to_list m' in
-  Blist.for_all (Fun.swap mem bs') (Asl_term.Map.to_list m)
 
 let to_string_list v =
   Blist.map (Asl_tpair.to_string_sep symb_eq.str) (bindings v)
@@ -31,7 +23,6 @@ let pp fmt v =
     fmt (bindings v)
 
 let fold f a uf = Asl_term.Map.fold f a uf
-let for_all f uf = Asl_term.Map.for_all f uf
 
 let rec find x m =
   if Asl_term.Map.mem x m then find (Asl_term.Map.find x m) m else x
@@ -65,16 +56,6 @@ let subst theta m =
 
 let union m m' = Asl_term.Map.fold (fun x y m'' -> add (x, y) m'') m' m
 let of_list ls = Blist.fold_left (fun m pair -> add pair m) empty ls
-
-let diff eqs eqs' =
-  let eqs_list = bindings eqs in
-  let eqs'_list = bindings eqs' in
-  let diffs_list =
-    Blist.foldl
-      (fun xs eq -> Blist.del_first (Asl_tpair.equal eq) xs)
-      eqs'_list eqs_list
-  in
-  of_list diffs_list
 
 let terms m =
   Blist.foldl

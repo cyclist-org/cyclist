@@ -5,7 +5,6 @@ include Lib.OrderedContainer with type elt = Asl_tpair.t
 val parse : (Asl_tpair.t, 'a) MParser.parser
 val subst : Asl_subst.t -> t -> t
 val terms : t -> Asl_term.Set.t
-val vars : t -> Asl_term.Set.t
 val to_string_list : t -> string list
 
 val to_fopl : t -> Fopl.formula

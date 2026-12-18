@@ -25,6 +25,4 @@ module FList : sig
         ordering of the pair's members is honoured.
       - The optional argument [~inverse:false] indicates if the substitution is
         applied to the second argument (as opposed to the first). *)
-
-  val terms : t -> Asl_term.Set.t
 end
