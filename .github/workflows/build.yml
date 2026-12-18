@@ -83,17 +83,24 @@ jobs:
       - name: Build
         run: opam exec -- dune build
 
-      # Compare the proofs of the benchmark cases with the committed baselines
-      # in benchmarks/*/proof-trace.log; see the proof-trace targets in the
-      # Makefile. Fails with the diff if they differ.
+      # Compare the proofs of the benchmark cases with the expectations in
+      # tests/proof-trace. Inline tests are dropped in the release profile, so
+      # the opam step above does not run them. Fails with the diff if they
+      # differ.
       - name: Check proof traces
-        run: opam exec -- make check-trace
+        run: opam exec -- dune test tests/proof-trace
 
-      # The traces that failed the check, to inspect or, once the change is
-      # understood, to accept as the baselines.
-      - name: Upload proof traces
+      # The changes to the expectations, as a patch to inspect or, once the
+      # change is understood, to accept with `git apply`.
+      - name: Collect proof trace changes
+        if: failure()
+        run: |
+          opam exec -- dune promote
+          git diff -- tests/proof-trace > proof-traces.diff
+
+      - name: Upload proof trace changes
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: proof-traces-${{ matrix.os }}
-          path: benchmarks/**/proof-trace.new.log
+          path: proof-traces.diff

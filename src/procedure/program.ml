@@ -218,8 +218,15 @@ module Seq = struct
     && Form.subsumed_upto_tags post post'
 
   let pp fmt (pre, cmd, post) =
-    Format.fprintf fmt "@[%s{%a}@ %a@ {%a}@]" symb_turnstile.sep Form.pp pre
-      (Cmd.pp ~abbr:true 0) cmd Form.pp post
+    (* An empty command prints nothing: leaving out its break as well keeps
+       two break hints from being adjacent, which OCaml 5.5's Format lays out
+       differently from earlier versions (ocaml/ocaml#13853). *)
+    if Cmd.is_empty cmd then
+      Format.fprintf fmt "@[%s{%a}@ {%a}@]" symb_turnstile.sep Form.pp pre
+        Form.pp post
+    else
+      Format.fprintf fmt "@[%s{%a}@ %a@ {%a}@]" symb_turnstile.sep Form.pp pre
+        (Cmd.pp ~abbr:true 0) cmd Form.pp post
 
   let equal_upto_tags (pre, cmd, post) (pre', cmd', post') =
     Cmd.equal cmd cmd'
