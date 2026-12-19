@@ -1,0 +1,8 @@
+; The families that the proof-trace tests in tests/proof-trace draw their cases
+; from, made visible to dune so that the tests can depend on them. The other
+; directories stay hidden: slmc and sl_disproof write many thousands of result
+; files, and asl_whl has no traced cases.
+
+(dirs fo ltl procs sl slsat soundness whl whl_abd)
+
+(data_only_dirs fo ltl procs sl slsat soundness whl whl_abd)

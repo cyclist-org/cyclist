@@ -37,6 +37,7 @@
   (ocamlformat (and (= 0.28.1) :with-dev-setup))
   ppx_compare
   ppx_hash
+  (ppx_expect :with-test)
   ))
 
 (generate_opam_files true)
