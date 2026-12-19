@@ -28,74 +28,20 @@ val id_axiom : Rule.t
 val preddefs : Defs.t ref
 val ex_falso_axiom : Rule.t
 val lhs_disj_to_symheaps : Rule.t
-
-val rhs_disj_to_symheaps_rl :
-  (Generic.Ord_constraints.t * SH.t list)
-  * (Generic.Ord_constraints.t * SH.t list) ->
-  ((((Generic.Ord_constraints.t * SH.t list) * Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
+val rhs_disj_to_symheaps_rl : Seqtactics.t
 val rhs_disj_to_symheaps : Rule.t
-
-val lhs_instantiate_ex_tags :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val lhs_instantiate_ex_vars :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val lhs_instantiation_rules :
-  (Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list)
-  list
-
+val lhs_instantiate_ex_tags : Seqtactics.t
+val lhs_instantiate_ex_vars : Seqtactics.t
+val lhs_instantiation_rules : Seqtactics.t list
 val lhs_instantiate_seq : Seqtactics.t
 val lhs_instantiate : Rule.t
-
-val eq_subst_rule :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val eq_ex_subst_rule :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val eq_simplify :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val deq_simplify :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val constraint_simplify :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val norm :
-  Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val simplify_rules :
-  (Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list)
-  list
-
+val eq_subst_rule : Seqtactics.t
+val eq_ex_subst_rule : Seqtactics.t
+val eq_simplify : Seqtactics.t
+val deq_simplify : Seqtactics.t
+val constraint_simplify : Seqtactics.t
+val norm : Seqtactics.t
+val simplify_rules : Seqtactics.t list
 val simplify_seq : Seqtactics.t
 val simplify : Rule.t
 val wrap : Seqtactics.t -> Rule.t
@@ -104,73 +50,23 @@ val pred_intro_rule : Rule.t
 val instantiate_pto : Rule.t
 val constraint_match_tag_instantiate : Rule.t
 val upper_bound_tag_instantiate : Rule.t
-
-val bounds_intro_rl :
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
+val bounds_intro_rl : Seqtactics.t
 val bounds_intro : Rule.t
-
-val ruf_rl :
-  Defs.t ->
-  Seqtactics.seq_t ->
-  ((((Generic.Ord_constraints.t * SH.t list)
-    * (Generic.Ord_constraints.t * SH.t list))
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
+val ruf_rl : Defs.t -> Seqtactics.t
 val ruf : Defs.t -> Rule.t
 val luf : Defs.t -> Rule.t
-
-val matches :
-  Form.t * Form.t -> Form.t * Form.t -> Unify.Unidirectional.state list
-
-val subst_rule :
-  Subst.t * Generic.Tagpairs.t ->
-  Form.t * Form.t ->
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val weaken :
-  Seqtactics.seq_t ->
-  Seqtactics.seq_t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val left_transform_rule :
-  Form.t * Form.t ->
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val right_transform_rule :
-  Form.t * Form.t ->
-  Form.t * Form.t ->
-  (((Form.t * Form.t) * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
-
-val apply_lemma :
-  Seqtactics.seq_t * (Form.t * Form.t) ->
-  Form.t * Form.t ->
-  ((Seqtactics.seq_t * Generic.Tagpairs.t * Generic.Tagpairs.t) list * string)
-  list
+val matches : Seq.t -> Seq.t -> Unify.Unidirectional.state list
+val subst_rule : Subst.t * Generic.Tagpairs.t -> Seq.t -> Seqtactics.t
+val weaken : Seq.t -> Seqtactics.t
+val left_transform_rule : Seq.t -> Seqtactics.t
+val right_transform_rule : Seq.t -> Seqtactics.t
+val apply_lemma : Seq.t * Seq.t -> Seqtactics.t
 
 val mk_backlink_rule_seq :
-  Subst.t * Generic.Tagpairs.t ->
-  Form.t * Form.t ->
-  int * Seqtactics.seq_t ->
-  Rule.t
+  Subst.t * Generic.Tagpairs.t -> Seq.t -> int * Seq.t -> Rule.t
 
 val mk_lemma_rule_seq :
-  Subst.t * Generic.Tagpairs.t ->
-  Form.t * Form.t ->
-  int * (Form.t * Form.t) ->
-  Rule.t
+  Subst.t * Generic.Tagpairs.t -> Seq.t -> int * Seq.t -> Rule.t
 
 type backlink_t = FULL of Rule.t | PARTIAL of Rule.t
 

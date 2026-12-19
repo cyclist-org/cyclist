@@ -20,7 +20,7 @@ val abd_substs :
   ?allow_frame:bool ->
   Form.t ->
   Form.t ->
-  ((Form.t * Form.t) * Unify.Unidirectional.state list) option
+  (Seq.t * Unify.Unidirectional.state list) option
 (** [abd_substs f f'] returns an option result that consists of a pair of
     formulas (g, g') and a list of substitutions [substs] such that:
     - [f] entails [g]
@@ -36,4 +36,4 @@ val abd_bi_substs :
   ?allow_frame:bool ->
   Form.t ->
   Form.t ->
-  ((Form.t * Form.t) * Unify.Bidirectional.state list) option
+  (Seq.t * Unify.Bidirectional.state list) option

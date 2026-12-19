@@ -222,7 +222,7 @@ module Make (Sig : ValueSig) : sig
     Defs.t -> (InterpretantBase.t * InterpretantBase.t) Predsym.Map.t
 
   val decorate :
-    'a ->
+    Value.FList.t Location.Map.t ->
     (InterpretantBase.t * InterpretantBase.t) Predsym.Map.t ->
     InterpretantBase.t Predsym.Map.t
 
@@ -231,8 +231,8 @@ module Make (Sig : ValueSig) : sig
   val generate_model :
     Term.t list ->
     Uf.t * Deqs.t ->
-    Value.t list * 'a ->
-    (Value.t Var.Map.t * 'a) option
+    Value.t list * HeapBase.t ->
+    (Value.t Var.Map.t * HeapBase.t) option
   (** Given a list of terms [ts] which are the formal parameters of some atomic
       spatial formula (predicate or points-to) F, some pure [constraints] Pi,
       and a set of interpretants [itpts] of F,
@@ -242,8 +242,8 @@ module Make (Sig : ValueSig) : sig
   val generate_models_ls :
     Term.t list ->
     Uf.t * Deqs.t ->
-    (Value.t list * 'a) list ->
-    (Value.t Var.Map.t * 'a) list
+    (Value.t list * HeapBase.t) list ->
+    (Value.t Var.Map.t * HeapBase.t) list
 
   val generate_models :
     Term.t list -> Uf.t * Deqs.t -> InterpretantBase.t -> ModelBase.Hashset.t
@@ -282,8 +282,8 @@ module Make (Sig : ValueSig) : sig
     Var.Set.t ->
     Uf.t * Deqs.t ->
     Value.Set.t ->
-    Value.t Var.Map.t * 'a ->
-    (Value.t Var.Map.t * 'a) list
+    Value.t Var.Map.t * HeapBase.t ->
+    (Value.t Var.Map.t * HeapBase.t) list
   (** [saturate params constraints vs mdls] generates a new set of model bases
       from [mdls] by extending the stacks of each model base in [mdls] with
       mappings to values in [vs] from every universal variable either in params
@@ -296,8 +296,8 @@ module Make (Sig : ValueSig) : sig
     Var.Set.t ->
     Uf.t * Deqs.t ->
     Value.Set.t ->
-    (Value.t Var.Map.t * 'a) list ->
-    (Value.t Var.Map.t * 'a) list
+    (Value.t Var.Map.t * HeapBase.t) list ->
+    (Value.t Var.Map.t * HeapBase.t) list
 
   val exs_satisfiable :
     Uf.t * Deqs.t -> Value.Set.t -> Value.t Var.Map.t -> bool

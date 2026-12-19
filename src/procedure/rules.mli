@@ -53,9 +53,7 @@ end
 module AbdTblMap = AbdTblElt.Hashmap
 
 val abd_pre_table :
-  (int
-  * ((Seplog.Form.t * Seplog.Form.t) * Seplog.Unify.Unidirectional.state list)
-    option)
+  (int * (Seplog.Seq.t * Seplog.Unify.Unidirectional.state list) option)
   AbdTblMap.t
   EntlSeqHash.t
 
@@ -63,73 +61,30 @@ val abd_pre_transforms :
   Generic.Tags.t * Seplog.Term.Set.t ->
   Seplog.Form.t ->
   Seplog.Form.t ->
-  ((Seplog.Form.t * Seplog.Form.t) * Seplog.Unify.Unidirectional.state list)
-  option
+  (Seplog.Seq.t * Seplog.Unify.Unidirectional.state list) option
 
-val tagpairs : Seplog.Form.t * 'a * 'b -> Generic.Tagpairs.t
+val tagpairs : Program.Seq.t -> Generic.Tagpairs.t
 val progpairs : Generic.Tagpairs.t -> Generic.Tagpairs.t
 
 val dest_sh_seq :
-  Seplog.Form.t * 'a * 'b ->
-  (Generic.Ord_constraints.t * Seplog.Heap.t) * 'a * 'b
+  Program.Seq.t ->
+  (Generic.Ord_constraints.t * Seplog.Heap.t) * Program.Cmd.t * Seplog.Form.t
 
 val ex_falso_axiom : Rule.t
 val mk_symex_empty_axiom : Rule.t
-
-val eq_subst_ex_f :
-  Seplog.Form.t * 'a * 'b ->
-  (((Seplog.Form.t * 'a * 'b) * Generic.Tagpairs.t * Generic.Tagpairs.t) list
-  * string)
-  list
-
-val simplify_rules :
-  (Seplog.Form.t * 'a * 'b ->
-  (((Seplog.Form.t * 'a * 'b) * Generic.Tagpairs.t * Generic.Tagpairs.t) list
-  * string)
-  list)
-  list
-
+val eq_subst_ex_f : Seqtactics.t
+val simplify_rules : Seqtactics.t list
 val simplify_seq_rl : Seqtactics.t
 val simplify : Rule.t
 val wrap : Seqtactics.t -> Rule.t
 val lab_ex_intro : Rule.t
 val lhs_disj_to_symheaps : Rule.t
-
-val luf_rl :
-  Seplog.Defs.t ->
-  Seplog.Form.t * 'a * Seplog.Form.t ->
-  ((((Generic.Ord_constraints.t * Seplog.Heap.t list) * 'a * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
+val luf_rl : Seplog.Defs.t -> Seqtactics.t
 val luf : Seplog.Defs.t -> Rule.t
-
-val ruf_rl :
-  Seplog.Defs.t ->
-  Seplog.Form.t * 'a * Seplog.Form.t ->
-  (((Seplog.Form.t * 'a * (Generic.Ord_constraints.t * Seplog.Heap.t list))
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
+val ruf_rl : Seplog.Defs.t -> Seqtactics.t
 val ruf : Seplog.Defs.t -> Rule.t
-
-val fix_tps :
-  ((Seplog.Form.t * 'a * 'b) list * 'c) list ->
-  (((Seplog.Form.t * 'a * 'b) * Generic.Tagpairs.t * Generic.Tagpairs.t) list
-  * 'c)
-  list
-
-val mk_symex :
-  (Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (Seplog.Heap.t list * string) list) ->
-  Rule.t
-
+val fix_tps : (Program.Seq.t list * string) list -> Seqtactics.ruleapp_t list
+val mk_symex : (Program.Seq.t -> (Seplog.Heap.t list * string) list) -> Rule.t
 val symex_assign_rule : Rule.t
 val find_pto_on : Seplog.Heap.t -> Seplog.Term.t -> Seplog.Ptos.elt
 val symex_load_rule : Rule.t
@@ -143,127 +98,32 @@ val symex_while_rule : Rule.t
 val proc_unfold_str : string
 
 val mk_symex_proc_unfold :
-  (string
-  * Seplog.Term.FList.t
-  * (Seplog.Form.t * Seplog.Form.t) list
-  * Program.Cmd.t)
-  list ->
-  'a Program.Proc.SigMap.t ref ->
-  Rule.t
+  Program.Proc.t list -> Proof.t option Program.Proc.SigMap.t ref -> Rule.t
 
 val is_proc_unfold_node : ProofNode.t -> bool
 val assert_rule : Rule.t
-
-val param_subst_rule :
-  Seplog.Subst.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
+val param_subst_rule : Seplog.Subst.t -> Program.Seq.t -> Seqtactics.t
 
 val subst_rule :
-  Seplog.Subst.t * Generic.Tagpairs.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
+  Seplog.Subst.t * Generic.Tagpairs.t -> Program.Seq.t -> Seqtactics.t
 
-val left_or_elim_rule :
-  ('a * Seplog.Heap.t list) * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((('a * Seplog.Heap.t list) * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val left_cut_rule :
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val right_cut_rule :
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val ex_intro_rule :
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val seq_rule :
-  Seplog.Form.t ->
-  Seplog.Form.t * 'a list * Seplog.Form.t ->
-  (((Seplog.Form.t * 'a list * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val frame_rule :
-  Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  (((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
-
-val schema_intro_rule :
-  (Generic.Ord_constraints.t * Seplog.Heap.t list)
-  * Program.Cmd.t
-  * Seplog.Form.t ->
-  (Generic.Ord_constraints.t * Seplog.Heap.t list)
-  * Program.Cmd.t
-  * Seplog.Form.t ->
-  ((((Generic.Ord_constraints.t * Seplog.Heap.t list)
-    * Program.Cmd.t
-    * Seplog.Form.t)
-   * Generic.Tagpairs.t
-   * Generic.Tagpairs.t)
-   list
-  * string)
-  list
+val left_or_elim_rule : Program.Seq.t -> Seqtactics.t
+val left_cut_rule : Program.Seq.t -> Seqtactics.t
+val right_cut_rule : Program.Seq.t -> Seqtactics.t
+val ex_intro_rule : Program.Seq.t -> Seqtactics.t
+val seq_rule : Seplog.Form.t -> Seqtactics.t
+val frame_rule : Seplog.Form.t -> Program.Seq.t -> Seqtactics.t
+val schema_intro_rule : Program.Seq.t -> Seqtactics.t
 
 val transform_seq :
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
+  Program.Seq.t ->
   ?match_post:bool ->
-  Seplog.Form.t * Program.Cmd.t * Seplog.Form.t ->
-  ((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t) * Rule.t) list
+  Program.Seq.t ->
+  (Program.Seq.t * Rule.t) list
 
 val mk_proc_call_rule_seq :
-  ((Seplog.Form.t * Program.Cmd.t * Seplog.Form.t) * Seplog.Subst.t)
-  * (Seplog.Form.t * Program.Cmd.t * Seplog.Form.t)
-  * bool ->
-  (Seplog.Form.t * Program.Cmd.t * Seplog.Form.t) * Rule.t ->
+  (Program.Seq.t * Seplog.Subst.t) * Program.Seq.t * bool ->
+  Program.Seq.t * Rule.t ->
   Rule.t
 
 val mk_symex_proc_call :
