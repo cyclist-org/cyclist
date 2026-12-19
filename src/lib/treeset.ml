@@ -57,7 +57,7 @@ module Make (T : Utilsigs.BasicType) :
     match find_suchthat_opt p s with None -> s | Some x -> remove x s
 
   include Unification.MakeUnifier (struct
-    type t = Set.Make(T).t
+    type t = S.t
     type elt = T.t
 
     let empty = empty

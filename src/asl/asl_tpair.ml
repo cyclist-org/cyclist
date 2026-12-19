@@ -41,9 +41,4 @@ module FList = struct
                   ~init_state:state' ps ys)
               ~init_state x y)
           ys
-
-  let terms ps =
-    Blist.foldl
-      (fun a p -> Pair.fold Asl_term.Set.add p a)
-      Asl_term.Set.empty ps
 end

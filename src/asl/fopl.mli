@@ -18,15 +18,7 @@ type formula =
   | Forall of (Asl_term.Set.t * formula)
   | Exists of (Asl_term.Set.t * formula)
 
-(* Simplify formula by removing trivially true terms and collapsing
- * strings of existentials and foralls
- *)
-val remove_trivia : formula -> formula
-
 (* A formula that is equal to true *)
 val trivially_true : formula
-
-(* A formula that is equal to false *)
-val trivially_false : formula
 val to_z3 : formula -> string
 (* Convert FOPL fmla to z3 format string. *)

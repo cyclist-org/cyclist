@@ -14,10 +14,6 @@ let check_satisfiability str =
   Stdlib.ignore (Unix.close_process (stdout, stdin));
   output
 
-let is_sat s =
-  try match check_satisfiability s with "sat" -> true | _ -> false
-  with _ -> false
-
 let is_unsat s =
   try match check_satisfiability s with "unsat" -> true | _ -> false
   with _ -> false

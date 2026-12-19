@@ -3,11 +3,8 @@ open Symbols
 open MParser
 include Flist.Make (Asl_heap)
 
-let empty = [ Asl_heap.empty ]
-
 exception Not_symheap
 
-let is_symheap = function [ _ ] -> true | _ -> false
 let dest = function [ s ] -> s | _ -> raise Not_symheap
 
 let inconsistent f =
@@ -39,14 +36,6 @@ let parse ?(null_is_emp = false) st =
   )
     st
 
-let of_string ?(null_is_emp = false) s =
-  handle_reply (MParser.parse_string (parse ~null_is_emp) s ())
-
-let star f g =
-  Blist.map (fun (f', g') -> Asl_heap.star f' g') (Blist.cartesian_product f g)
-
-let disj f g = f @ g
 let subst theta f = Blist.map (fun h -> Asl_heap.subst theta h) f
 let subst_existentials f = Blist.map Asl_heap.subst_existentials f
 let simplify_terms f = Blist.map Asl_heap.simplify_terms f
-let norm f = Blist.map Asl_heap.norm f

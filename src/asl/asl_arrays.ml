@@ -9,8 +9,6 @@ let to_string v = Blist.to_string symb_star.sep Asl_array.to_string (elements v)
 let terms arrays =
   Asl_term.Set.union_of_list (Blist.map Asl_array.terms (elements arrays))
 
-let vars arr = Asl_term.filter_vars (terms arr)
-
 let rec unify ?(total = true) ?(sub_check = Asl_subst.trivial_check)
     ?(cont = Asl_unifier.trivial_continuation)
     ?(init_state = Asl_unifier.empty_state) arrs arrs' =

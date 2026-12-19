@@ -23,8 +23,6 @@ let terms d =
     (fun a p -> Pair.fold Asl_term.Set.add p a)
     Asl_term.Set.empty (elements d)
 
-let vars d = Asl_term.filter_vars (terms d)
-
 let parse st =
   (Asl_term.parse
   >>= (fun x ->
