@@ -13,7 +13,7 @@ module Field = While.Program.Field
 
 let program_vars = ref Term.Set.empty
 
-let is_prog_var v = Term.Set.mem v !program_vars
+let is_prog_var v = Term.is_free_var v
 let is_prog_term t = Term.is_nil t || is_prog_var t
 
 exception WrongCmd
