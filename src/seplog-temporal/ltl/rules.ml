@@ -268,7 +268,7 @@ let symex_while_rule =
 (* For any H!  For this reason, unless this is fixed in another way we need to    *)
 (* restrict to substitutions that do not need rewrites under equalities to yield  *)
 (* the required sequent.                                                          *)
-let matches ((sf,cmd,tf) as seq) ((sf',cmd',tf') as seq') =
+let matches ((sf,cmd,tf) as bud) ((sf',cmd',tf') as companion) =
   try
     if
       not
@@ -290,34 +290,33 @@ let matches ((sf,cmd,tf) as seq) ((sf',cmd',tf') as seq') =
                   (Unify.Unidirectional.avoid_replacing_trms !program_vars)))
             sf sf'
             (Unify.Unidirectional.mk_verifier
-                (Unify.Unidirectional.mk_assert_check
-                  (fun (theta, tagpairs) ->
-                    let subst_seq =
-                      Seq.subst_tags tagpairs (Seq.subst theta seq')
-                    in
-                    let () =
-                      debug (fun _ ->
-                          "term substitution: "
-                          ^ Format.asprintf " %a" Subst.pp theta )
-                    in
-                    let () =
-                      debug (fun _ ->
-                          "tag substitution: " ^ Tagpairs.to_string tagpairs
-                      )
-                    in
-                    let () =
-                      debug (fun _ -> "source seq: " ^ Seq.to_string seq)
-                    in
-                    let () =
-                      debug (fun _ -> "target seq: " ^ Seq.to_string seq')
-                    in
-                    let () =
-                      debug (fun _ ->
-                          "substituted target seq: "
-                          ^ Seq.to_string subst_seq )
-                    in
-                    Seq.subsumed seq subst_seq )))
-          ) in
+              (fun (theta, tagpairs) ->
+                let subst_seq =
+                  Seq.subst_tags tagpairs (Seq.subst theta companion) in
+                let () =
+                  debug (fun _ -> "Checking unifier for backlinking") in
+                let () =
+                  debug (fun _ ->
+                    Format.asprintf "term substitution: %a" Subst.pp theta) in
+                let () =
+                  debug (fun _ ->
+                    Format.asprintf
+                      "tag substitution: %a" Tagpairs.pp tagpairs) in
+                let () =
+                  debug (fun _ -> Format.asprintf "bud seq: %a" Seq.pp bud) in
+                let () =
+                  debug (fun _ ->
+                    Format.asprintf "companion seq: %a" Seq.pp companion) in
+                let () =
+                  debug (fun _ ->
+                    Format.asprintf
+                      "substituted companion seq: %a" Seq.pp subst_seq) in
+                let res = Seq.subsumed bud subst_seq in
+                let () =
+                  debug (fun _ ->
+                      "Bud subsumes substituted companion: "
+                      ^ string_of_bool res) in
+                res))) in
       if Ltl_form.is_g tf && Ltl_form.is_g tf' then
         let (t1, _) = Ltl_form.dest_g tf in
         let (t2, _) = Ltl_form.dest_g tf' in

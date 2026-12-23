@@ -337,14 +337,15 @@ let match_inds h h' =
               inds'))) in
   _match_inds h_inds h_inds' Tagpairs.empty
 
-let matches ((sf,cmd,tf) as seq) ((sf',cmd',tf') as seq') =
+let matches ((sf,cmd,tf) as bud) ((sf',cmd',tf') as companion) =
   try
-    (* let () = print_endline "At matches with seqs:" in   *)
-    (* let () = print_endline (Seq.to_string seq) in   *)
-    (* let () = print_endline (Seq.to_string seq') in   *)
-    if not (Program.Cmd.equal cmd cmd' && Form.equal tf tf' && Program.Cmd.is_while cmd
+    if not (
+        Program.Cmd.equal cmd cmd'
+        && Form.equal tf tf'
+        && Program.Cmd.is_while cmd
 	    (* && (Form.is_ag tf || Form.is_eg tf) *)
-	    (* && (Form.is_ag tf' || Form.is_eg tf') *)) then
+	    (* && (Form.is_ag tf' || Form.is_eg tf') *)
+      ) then
       (* let () = print_endline "Seqs are not equal" in   *)
       []
     else
@@ -359,15 +360,17 @@ let matches ((sf,cmd,tf) as seq) ((sf',cmd',tf') as seq') =
           (Unify.Unidirectional.unify_tag_constraints
             cs cs'
           (Unify.Unidirectional.mk_verifier
-            (Unify.Unidirectional.mk_assert_check
-              (fun (theta, tagpairs) ->
-                let subst_seq = (Seq.subst_tags tagpairs (Seq.subst theta seq')) in
-                let () = debug (fun _ -> "term substitution: " ^ ((Format.asprintf " %a" Subst.pp theta))) in
-                let () = debug (fun _ -> "tag substitution: " ^ (Tagpairs.to_string tagpairs)) in
-                let () = debug (fun _ -> "source seq: " ^ (Seq.to_string seq)) in
-                let () = debug (fun _ -> "target seq: " ^ (Seq.to_string seq')) in
-                let () = debug (fun _ -> "substituted target seq: " ^ (Seq.to_string subst_seq)) in
-                Seq.subsumed seq subst_seq))))) in
+            (fun (theta, tagpairs) ->
+              let subst_seq = (Seq.subst_tags tagpairs (Seq.subst theta companion)) in
+              let () = debug (fun _ -> "Checking unifier for backlinking") in
+              let () = debug (fun _ -> Format.asprintf "term substitution: %a" Subst.pp theta) in
+              let () = debug (fun _ -> Format.asprintf "tag substitution: %a" Tagpairs.pp tagpairs) in
+              let () = debug (fun _ -> Format.asprintf "bud seq: %a" Seq.pp bud) in
+              let () = debug (fun _ -> Format.asprintf "companion seq: %a" Seq.pp companion) in
+              let () = debug (fun _ -> Format.asprintf "substituted companion seq: %a" Seq.pp subst_seq) in
+              let res = Seq.subsumed bud subst_seq in
+              let () = debug (fun _ -> "Bud subsumes substituted companion: " ^ string_of_bool res) in
+              res)))) in
       (* ATTEMPT CUT *)
       let res =
         if Blist.is_empty res && !use_cut then
