@@ -7,6 +7,18 @@ module Make (T : Utilsigs.BasicType) = struct
   let of_list l = Blist.fast_sort T.compare l
 
   let min_elt = Blist.hd
+  let min_elt_opt =
+    function
+    | [] -> None
+    | x::_ -> Some x
+
+  let rec max_elt = function
+    | [] -> raise Not_found
+    | [x] -> x
+    | _ :: xs -> max_elt xs
+  let rec max_elt_opt = function
+    | [] -> None
+    | xs -> Some (max_elt xs)
 
   let elements = to_list
 
@@ -35,11 +47,6 @@ module Make (T : Utilsigs.BasicType) = struct
       match T.compare x y with
       | 0 -> true
       | n -> Stdlib.( > ) n 0 && mem x ys )
-
-  let rec max_elt = function
-    | [] -> raise Not_found
-    | [x] -> x
-    | _ :: xs -> max_elt xs
 
   let rec del_first p = function
     | [] -> []
@@ -152,33 +159,29 @@ module Make (T : Utilsigs.BasicType) = struct
       | n when Stdlib.( < ) n 0 -> disjoint xs (y :: ys)
       | _ -> disjoint (x :: xs) ys )
 
-  let find_last_opt _ _ = failwith "Not implemented!"
-  let find_last _ _ = failwith "Not implemented!"
-  let find_first_opt _ _ = failwith "Not implemented!"
-  let find_first _ _ = failwith "Not implemented!"
-  let choose_opt _ = failwith "Not implemented!"
-  let max_elt_opt _ = failwith "Not implemented!"
-  let min_elt_opt _ = failwith "Not implemented!"
-  let add_seq _ _ = failwith "Not implemented!"
-  let to_seq_from _ _ = failwith "Not implemented!"
+  let find_first_opt = find_suchthat_opt
+  let find_first = find_suchthat
+  let find_last p =
+    function
+    | [] -> raise Not_found
+    | x::xs ->
+      fold_left (fun acc y -> if (p y) then y else acc) x xs
+  let find_last_opt p xs =
+    fold_left (fun acc y -> if (p y) then (Some y) else acc) None xs
+  let choose_opt = min_elt_opt
+  let add_seq seq = union (of_list (of_seq seq))
+  let rec to_seq_from y xs =
+    to_seq (drop_while (fun x -> (T.compare x y) < 0) xs)
 
   include Unification.MakeUnifier (struct
     type t = Flist.Make(T).t
-
     type elt = T.t
-
     let empty = empty
-
     let is_empty = is_empty
-
     let equal = equal
-
     let add = add
-
     let choose = choose
-
     let remove = remove
-
     let find_map = find_map
   end)
 end
