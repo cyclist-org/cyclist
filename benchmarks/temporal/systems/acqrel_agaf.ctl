@@ -10,7 +10,7 @@ while flag!=nil do
     fi;
     if flag!=nil then
 	x:=new();
-	x.next:=three;
+	x.next:=one;
         a:=new();
 	free(a);
 	a:=nil;
