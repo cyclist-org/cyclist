@@ -1,6 +1,7 @@
 #!/bin/bash
 
-MC=../../sl_modelcheck.native
+CMD=cyclist
+MC="dune exec $CMD -- sl modelcheck"
 
 HEAP=
 

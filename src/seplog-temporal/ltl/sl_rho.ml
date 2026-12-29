@@ -3,11 +3,8 @@ open Symbols
 open MParser
 open Seplog
 
-type t = int Term.Map.t
+type t = int Term.Map.t [@@deriving compare, equal, hash]
 
-let equal u u' = Term.Map.equal Int.equal u u'
-let compare m m' = Term.Map.compare Int.compare m m'
-let hash m = Term.Map.hash Int.hash m
 let bindings m = Term.Map.bindings m
 let empty = Term.Map.empty
 let is_empty = Term.Map.is_empty

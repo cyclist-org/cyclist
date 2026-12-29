@@ -422,7 +422,7 @@ let frame seq' seq =
     []
 
 let cut seq' seq =
-  let ((sf1,cmd1,tf1),(sf2,cmd2,tf2)) = (seq,seq') in
+  let ((_,_,tf1),(_,_,_)) = (seq,seq') in
   if !use_cut then
     [ [(seq',
         Tagpairs.union (Tagpairs.mk (Form.outermost_tag tf1)) (Tagpairs.mk (Tags.inter (Seq.tags seq) (Seq.tags seq')))
@@ -525,7 +525,7 @@ let dobackl idx prf =
         Rule.mk_backrule
           false
           (fun _ _ -> [targ_idx])
-          (fun (_,_,tf) s' ->
+          (fun (_,_,tf) _ ->
             (* [(if !Seq.termination then Tagpairs.empty else Seq.tagpairs_one), "Backl"]) *)
             [(if !Seq.termination then Tagpairs.reflect tagpairs else Tagpairs.mk (Form.outermost_tag tf)), "Backl"])
     ] in
@@ -543,9 +543,9 @@ let fold def =
       if Tpreds.is_empty h.Heap.inds then [] else
       let tags = Seq.tags seq in
       let do_case case =
-        let (f,(ident,vs)) = Indrule.dest case in
+        let (_,(ident,_)) = Indrule.dest case in
         let results = Indrule.fold case h in
-        let process (theta, h') =
+        let process (_, h') =
           let seq' = ((cs,[h']),cmd,tf) in
           (* let () = print_endline "Fold match:" in *)
           (* let () = print_endline (Seq.to_string seq) in *)

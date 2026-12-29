@@ -1,11 +1,13 @@
-TARGETS := $(filter-out Makefile,$(wildcard *))
+TARGETS := $(patsubst %/,%,$(wildcard */))
+# Normally exported by the top-level Makefile.
+ROOT := $(or $(ROOT),$(realpath $(CURDIR)/..))
+DEFS := $(or $(DEFS),$(ROOT)/examples/sl.defs)
+export ROOT DEFS
+
 .PHONY: $(TARGETS)
 
-fo:
-	$(MAKE) -C fo all
-
 sl-%:
-	$(MAKE) -C sl $*
+	$(MAKE) -w -C sl $*
 
 $(TARGETS): %:
-	$(MAKE) -C $@ all
+	$(MAKE) -w -C $@ all

@@ -4,7 +4,6 @@
 #include <spot/twaalgos/determinize.hh>
 #include <spot/twaalgos/dualize.hh>
 #include <spot/twaalgos/totgba.hh>
-#include <spot/twaalgos/copy.hh>
 #include <spot/twaalgos/stutter.hh>
 #include <spot/twa/twaproduct.hh>
 #include <spot/twaalgos/gtec/gtec.hh>
@@ -20,8 +19,8 @@ extern "C" {
 #include <alloc.h>
 }
 
-#include "proof_aut.hpp"
-#include "trace.hpp"
+#include "proof_aut.h"
+#include "trace.h"
 
 static std::shared_ptr<ProofAutomaton> proof = 0;
 static std::map< int, Vertex > bdd_map;

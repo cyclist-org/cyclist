@@ -10,7 +10,7 @@ let empty = [ Sl_heap_rho.empty ]
 
 exception Not_symheap
 let is_symheap = function
-  | [s] -> true
+  | [_] -> true
   | _ -> false
 let dest = function
   | [s] -> s

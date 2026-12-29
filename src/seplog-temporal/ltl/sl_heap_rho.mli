@@ -116,7 +116,6 @@ val del_deq : t -> Tpair.t -> t
 val del_pto : t -> Pto.t -> t
 val del_ind : t -> Tpred.t -> t
 
-val add_eq : t -> Term.t -> int -> t
 val add_eq : t -> Tpair.t -> t
 val add_deq : t -> Tpair.t -> t
 val add_pto : t -> Pto.t -> t

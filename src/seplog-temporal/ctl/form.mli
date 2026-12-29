@@ -2,8 +2,6 @@ open Lib
 open Generic
 open Seplog
 
-open MParser
-
 type t =
   | Final of int
   | Atom of Heap.t * int
@@ -76,7 +74,6 @@ val tags : t -> Tags.t
 val outermost_tag : t -> Tags.t
 val subst_tags : Tagpairs.t -> t -> t
 val vars : t -> Term.Set.t
-val equal : t -> t -> bool
 val equal_upto_tags : t -> t -> bool
 
 val complete_tags : Tags.t -> t -> t

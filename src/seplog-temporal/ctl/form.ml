@@ -19,6 +19,7 @@ type t =
   | EF of t * int
   | And of t list * int
   | Or of t list * int
+[@@deriving compare, equal, hash]
 
 let depth = function
   | Final d | Atom(_,d) | Circle(_,d) | Diamond(_,d)
@@ -135,15 +136,15 @@ let unfold_ef f = match f with
   | _ -> invalid_arg "unfold_ef"
 
 let unfold_or f = match f with
-  | Or(fs,i) -> begin match fs with
+  | Or(fs,_) -> begin match fs with
     | [] | [_] -> invalid_arg "unfold_or"
     | [f;f'] -> (f, f')
-    | f::fs_ -> (f, mk_or fs)
+    | f::_ -> (f, mk_or fs)
     end
   | _ -> invalid_arg "unfold_or"
 
 let unfold_and f = match f with
-  | And(fs,i) -> begin match fs with
+  | And(fs,_) -> begin match fs with
     | [] | [_] -> invalid_arg "unfold_and"
     | [f;f'] -> (f, f')
     | f::fs -> (f, mk_and fs)
@@ -160,80 +161,54 @@ let rec fold f acc g = match g with
 let for_all f g =
   fold (fun g' acc -> acc && f g') true g
 
-let exists f g =
-  fold (fun g' acc -> acc || f g') false g
+(* let exists f g =
+  fold (fun g' acc -> acc || f g') false g *)
 
-let rec _to_string f =
-  (if is_and f || is_or f then bracket else Fun.id) (to_string f)
-and to_string =
-  let tag_to_string t = if Tags.is_anonymous t then "" else "_" ^ sqbracket (Tags.Elt.to_string t) in
+(* The symbols are printed with an explicit width of 1, as Format counts bytes
+   rather than characters before OCaml 5.4, which would break lines differently
+   depending on the compiler version. *)
+let pp_sym fmt s = Format.pp_print_as fmt 1 s
+
+let rec pp fmt =
+  let pp_tag fmt t =
+    if Tags.is_anonymous t
+      then Format.fprintf fmt ""
+      else Format.fprintf fmt "_[%a]" Tags.Elt.pp t
+  in
   function
-  | Final(i) -> "final"
-  | Atom(a,_) -> Heap.to_string a
-  | Circle(f,_) -> "()" ^ (_to_string f)
-  | Diamond(f,_) -> "<>" ^ (_to_string f)
-  (* | Box(tag, f, _) -> "[" ^ (string_of_int tag) ^ "]" ^ (_to_string f) *)
-  | Box(f, _) -> "[]" ^ (_to_string f)
-  | AG(tag, f, _) -> "AG" ^ (tag_to_string tag) ^ " " ^ (_to_string f)
-  | EG(tag, f, _) -> "EG" ^ (tag_to_string tag) ^ " " ^ (_to_string f)
-  | AF(f, _) -> "AF " ^ (_to_string f)
-  | EF(f, _) -> "EF " ^ (_to_string f)
+  | Final(_) ->
+    Format.pp_print_text fmt "final"
+  | Atom(a,_) ->
+    Heap.pp fmt a
+  | Circle(f,_) ->
+    Format.fprintf fmt "%a %a" pp_sym "◯" pp f
+  | Diamond(f,_) ->
+    Format.fprintf fmt "%a %a" pp_sym "◇" pp f
+  | Box(f,_) ->
+    Format.fprintf fmt "%a %a" pp_sym "□" pp f
+  | AG(tag, f, _) ->
+    Format.fprintf fmt "AG%a %a" pp_tag tag pp f
+  | EG(tag, f, _) ->
+    Format.fprintf fmt "EG%a %a" pp_tag tag pp f
+  | AF(f,_) ->
+    Format.fprintf fmt "AF %a" pp f
+  | EF(f,_) ->
+    Format.fprintf fmt "EF %a" pp f
   | And(fs,_) ->
-Blist.to_string
-  " & "
-  (fun g -> (if is_or g then bracket else Fun.id) (to_string g))
-  fs
+    Format.fprintf fmt "(%a)"
+      (Format.pp_print_list
+        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_and.sep) pp)
+      fs
   | Or(fs,_) ->
-Blist.to_string " | " to_string fs
+    Format.fprintf fmt "(%a)"
+      (Format.pp_print_list
+        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_or.sep) pp)
+      fs
 
-let pp fmt f = Format.fprintf fmt "@[%s@]" (to_string f)
-
-(* atoms must be minimal to be considered first after unfolding *)
-let rec compare f g =
-  let r = Int.compare (depth f) (depth g) in
-  if r<>0 then r else
-match (f,g) with
-| Final _ , Final _ -> 0
-| Atom(a, _), Atom(b, _) -> Heap.compare a b
-| Circle(a,_), Circle(b,_)
-| Diamond(a,_), Diamond(b,_)
-| Box(a,_), Box(b,_)
-| AF(a,_), AF(b,_)
-| EF(a,_), EF(b,_)-> compare a b
-| AG (atag, a, _), AG(btag, b, _)
-| EG (atag, a, _), EG(btag, b, _) ->
-  begin
-    match Tags.Elt.compare atag btag with
-    | 0 -> compare a b
-    | n -> n
-  end
-| And(a,_), And(b,_) | Or(a,_), Or(b,_) ->
-    let rec compare_list al bl =
-      begin
-        match (al,bl) with
-        | ([], []) -> 0
-        | ([], _) -> -1
-        | (_, []) -> 1
-        | (hd::tl, hd'::tl') ->
-            begin
-        match compare hd hd' with
-        | 0 -> compare_list tl tl'
-        | n -> n
-            end
-      end
-    in compare_list a b
-| Atom _, _ | _, Or _-> -1
-| Or _, _ | _, Atom _ -> 1
-| Circle _, _ | _, And _ -> -1
-| And _, _ | _, Circle _ -> 1
-| Diamond _, _ -> -1
-| Box _, _ -> 1
-| _, _ -> 1
-
-let equal f g = (compare f g)=0
+let to_string f = mk_to_string pp f
 
 (* atoms must be minimal to be considered first after unfolding *)
-let rec compare_upto_tags f g =
+let compare_upto_tags f g =
   let r = Int.compare (depth f) (depth g) in
   if r<>0 then r else
 match (f,g) with
@@ -330,19 +305,19 @@ let to_formula hs = Ord_constraints.empty, hs
 
 let rec to_slformula t =
   match t with
-  | Final i -> invalid_arg ((string_of_int i) ^" -AND- to_slformula")
+  | Final i -> invalid_arg ((string_of_int i) ^" -FINAL- to_slformula")
   | Atom(g,_) -> to_formula [g]
   | Or(fs,_) ->
       let hs = Blist.fold_right (fun (_, hs) hs_acc -> hs @ hs_acc) (List.map to_slformula fs) [] in
       to_formula hs
-  | And(fs,i) -> invalid_arg ((string_of_int i) ^" -AND- to_slformula " ^ to_string t)
-  | Circle(fs,i) -> invalid_arg ((string_of_int i) ^ " -CIRCLE- to_slformula " ^ to_string t)
-  | Diamond(fs,i) -> invalid_arg ((string_of_int i) ^" -AND- to_slformula " ^ to_string t)
-  | Box(fs,i) -> invalid_arg ((string_of_int i) ^" -BOX- to_slformula " ^ to_string t)
-  | AG(_,fs,i) -> invalid_arg ((string_of_int i) ^" -AG- to_slformula " ^ to_string t)
-  | EG(_,fs,i) -> invalid_arg ((string_of_int i) ^" -EG- to_slformula " ^ to_string t)
-  | AF(fs,i) -> invalid_arg ((string_of_int i) ^" -AF- to_slformula " ^ to_string t)
-  | EF(fs,i) -> invalid_arg ((string_of_int i) ^" -EF- to_slformula " ^ to_string t)
+  | And(_,i) -> invalid_arg ((string_of_int i) ^" -AND- to_slformula " ^ to_string t)
+  | Circle(_,i) -> invalid_arg ((string_of_int i) ^ " -CIRCLE- to_slformula " ^ to_string t)
+  | Diamond(_,i) -> invalid_arg ((string_of_int i) ^" -DIAMOND- to_slformula " ^ to_string t)
+  | Box(_,i) -> invalid_arg ((string_of_int i) ^" -BOX- to_slformula " ^ to_string t)
+  | AG(_,_,i) -> invalid_arg ((string_of_int i) ^" -AG- to_slformula " ^ to_string t)
+  | EG(_,_,i) -> invalid_arg ((string_of_int i) ^" -EG- to_slformula " ^ to_string t)
+  | AF(_,i) -> invalid_arg ((string_of_int i) ^" -AF- to_slformula " ^ to_string t)
+  | EF(_,i) -> invalid_arg ((string_of_int i) ^" -EF- to_slformula " ^ to_string t)
 
 let rec extract_checkable_slformula t =
   match t with
@@ -352,10 +327,10 @@ let rec extract_checkable_slformula t =
       to_formula hs
   | _ -> to_formula []
 
-let rec tags f =
+let tags f =
   fold
     begin fun g acc -> match g with
-    | EG (t,f,_) | AG(t,f,_) -> Tags.add t acc
+    | EG (t,_,_) | AG(t,_,_) -> Tags.add t acc
     | _ -> acc
     end
     Tags.empty
@@ -413,7 +388,7 @@ let rec _complete_tags avoid f =
     (mk f n, Tags.union avoid used) in
   let do_list avoid fs =
     let g (fs, avoid) f =
-      let (f', used) = _complete_tags avoid f in
+      let (_, used) = _complete_tags avoid f in
       (f::fs, Tags.union avoid used) in
     let (fs, used) = Blist.fold_left g ([], avoid) fs in
     (Blist.rev fs, used) in

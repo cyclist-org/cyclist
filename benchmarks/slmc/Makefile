@@ -16,13 +16,20 @@ STATS_EXTRACTOR=./extract_times.py
 
 EXAMPLES_BIN_DIR=./programs
 
-MC=../../_build/src/seplog/sl_modelcheck.native
+CMD := cyclist
+SUB := sl modelcheck
+# Note that dune re-validates the build on every `dune exec` (about 40ms once
+# warm), so the timings taken by $(TIME) below include that overhead.
+MC := dune exec $(CMD) -- $(SUB)
 
 TIME=time
 
 SEED=2758437598
 
-.PHONY: models tests stats
+.PHONY: all models tests stats
+
+# Entry point used by ../Makefile; see the README for the individual targets.
+all: all-tests
 
 models:
 	-@BPS=$$(cat $(BP_FILE)); (set -x; $(HARVEST) "$(EXAMPLES_BIN_DIR)/$(EXE)" $$BPS) 
@@ -48,7 +55,8 @@ tests:
 	fi
 	
 stats:
-	-@if stat -t $(TEST_FILE_BASE)*.tst >/dev/null 2>&1 ; then \
+	-@mkdir -p $(STATS_PATH) ; \
+	if stat -t $(TEST_FILE_BASE)*.tst >/dev/null 2>&1 ; then \
 		for tstfile in $(TEST_FILE_BASE)*.tst; do \
 			STAT_FILE="$(STATS_PATH)/$${tstfile%.*}$(STATS_FILE_SUFFIX)-$$(date +%s).csv" ; \
 			echo "Outputting $$STAT_FILE" ; \
@@ -66,13 +74,13 @@ aplas-stack-tests:
 	TEST_FILE_BASE=aplas-stack-[0-9] DEFS_FILE=aplas-stack.defs MDL_FILE_BASE=aplas-stack $(MAKE) --no-print-directory tests 
 
 aplas-stack-ptime-tests:
-	-@MC_FLAGS="-CVDET" $(MAKE) aplas-stack-tests --no-print-directory
+	-@MC_FLAGS="--cvdet" $(MAKE) aplas-stack-tests --no-print-directory
 
 aplas-stack-stats:
 	-@TEST_FILE_BASE=aplas-stack-[0-9] DEFS_FILE=aplas-stack.defs MDL_FILE_BASE=aplas-stack $(MAKE) --no-print-directory stats
 
 aplas-stack-ptime-stats:
-	-@MC_FLAGS=-CVDET STATS_FILE_SUFFIX=-cvdet $(MAKE) aplas-stack-stats --no-print-directory
+	-@MC_FLAGS=--cvdet STATS_FILE_SUFFIX=-cvdet $(MAKE) aplas-stack-stats --no-print-directory
 
 clean-aplas-stack:
 	rm -f $(MODELS_PATH)/aplas-stack-*.mdl
@@ -97,13 +105,13 @@ iter-tests:
 	TEST_FILE_BASE=iter-[0-9] DEFS_FILE=iter.defs MDL_FILE_BASE=iter $(MAKE) --no-print-directory tests 
 
 iter-ptime-tests:
-	TEST_FILE_BASE=iter-01 DEFS_FILE=iter.defs MDL_FILE_BASE=iter MC_FLAGS=-CVDET $(MAKE) --no-print-directory tests
+	TEST_FILE_BASE=iter-01 DEFS_FILE=iter.defs MDL_FILE_BASE=iter MC_FLAGS=--cvdet $(MAKE) --no-print-directory tests
 
 iter-stats:
 	-@TEST_FILE_BASE=iter-[0-9] DEFS_FILE=iter.defs MDL_FILE_BASE=iter $(MAKE) --no-print-directory stats
 
 iter-ptime-stats:
-	-@TEST_FILE_BASE=iter-01 DEFS_FILE=iter.defs MDL_FILE_BASE=iter MC_FLAGS=-CVDET STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats
+	-@TEST_FILE_BASE=iter-01 DEFS_FILE=iter.defs MDL_FILE_BASE=iter MC_FLAGS=--cvdet STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats
 
 clean-iter:
 	rm -f $(MODELS_PATH)/iter-*.mdl
@@ -136,13 +144,13 @@ queue-tests:
 	TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS=-i $(MAKE) --no-print-directory tests 
 
 queue-ptime-tests:
-	TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS="-CVDET -i" $(MAKE) --no-print-directory tests 
+	TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS="--cvdet -i" $(MAKE) --no-print-directory tests 
 
 queue-stats:
 	-@TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS=-i $(MAKE) --no-print-directory stats
 
 queue-ptime-stats:
-	TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS="-CVDET -i" STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats 
+	TEST_FILE_BASE=queue-[0-9] DEFS_FILE=queue.defs MDL_FILE_BASE=queue MC_FLAGS="--cvdet -i" STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats 
 
 clean-queue:
 	rm -f $(MODELS_PATH)/queue-*.mdl
@@ -163,13 +171,13 @@ schorr-waite-tests:
 	TEST_FILE_BASE=schorr-waite-[ip] DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite $(MAKE) --no-print-directory tests 
 
 schorr-waite-ptime-tests:
-	TEST_FILE_BASE=schorr-waite-pre DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite MC_FLAGS=-CVDET $(MAKE) --no-print-directory tests 
+	TEST_FILE_BASE=schorr-waite-pre DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite MC_FLAGS=--cvdet $(MAKE) --no-print-directory tests 
 
 schorr-waite-stats:
 	-@TEST_FILE_BASE=schorr-waite-[ip] DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite $(MAKE) --no-print-directory stats
 
 schorr-waite-ptime-stats:
-	TEST_FILE_BASE=schorr-waite-pre DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite MC_FLAGS=-CVDET STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats 
+	TEST_FILE_BASE=schorr-waite-pre DEFS_FILE=schorr-waite.defs MDL_FILE_BASE=schorr-waite MC_FLAGS=--cvdet STATS_FILE_SUFFIX=-cvdet $(MAKE) --no-print-directory stats 
 
 clean-schorr-waite:
 	rm -f $(MODELS_PATH)/schorr-waite-*.mdl

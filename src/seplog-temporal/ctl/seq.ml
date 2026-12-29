@@ -11,7 +11,7 @@ let termination = ref true
 
 let tagset_one = Tags.singleton Tags.anonymous
 let tagpairs_one = Tagpairs.mk tagset_one
-let tags (sf,cmd,tf) = Tags.union (Seplog.Form.tags sf) (Form.tags tf)
+let tags (sf,_,tf) = Tags.union (Seplog.Form.tags sf) (Form.tags tf)
 let tag_pairs (sf,_,tf) =
   if !termination then
     Tagpairs.union
@@ -46,14 +46,14 @@ let equal_upto_tags (sf,cmd,tf) (sf',cmd',tf') =
   Form.equal_upto_tags tf tf'
 
 
-let subsumed (sf,cmd,tf) (sf',cmd',tf') =
+let subsumed (sf,cmd,_) (sf',cmd',_) =
   if (not (Cmd.equal cmd cmd')) then
     false
   else if !termination then
     Seplog.Form.subsumed ~total:false  sf' sf
   else
     Seplog.Form.subsumed_upto_tags ~total:false  sf' sf
-let subsumed_upto_tags (sf,cmd,tf) (sf',cmd',tf') =
+let subsumed_upto_tags (sf,cmd,_) (sf',cmd',_) =
   Cmd.equal cmd cmd' &&
   Seplog.Form.subsumed_upto_tags ~total:false sf' sf
 

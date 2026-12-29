@@ -1,28 +1,11 @@
 open Lib
-open   Symbols
-
+open Symbols
 open MParser
-
 module Tag = Tags.Elt
 
 module Constraint = struct
   type t = LT of (Tag.t * Tag.t) | LTE of (Tag.t * Tag.t)
-
-  let compare c c' =
-    match (c, c') with
-    | LT (t, t'), LT (t'', t''') | LTE (t, t'), LTE (t'', t''') ->
-        let fst = Tag.compare t t'' in
-        if not (Int.equal fst 0) then fst else Tag.compare t' t'''
-    | LT _, _ -> -1
-    | LTE _, _ -> 1
-
-  let equal c c' =
-    match (c, c') with
-    | LT (t, t'), LT (t'', t''') | LTE (t, t'), LTE (t'', t''') ->
-        Tag.equal t t'' && Tag.equal t' t'''
-    | _ -> false
-
-  let hash (c : t) = Hashtbl.hash c
+  [@@deriving compare, equal, hash]
 
   let to_string = function
     | LT (t, t') -> Tag.to_string t ^ symb_lt.sep ^ Tag.to_string t'
@@ -31,19 +14,15 @@ module Constraint = struct
   let pp fmt c = Format.fprintf fmt "@[%s@]" (to_string c)
 
   let parse st =
-    ( Tag.parse
-    >>= fun t ->
-    parse_symb symb_lt
-    >> option (parse_symb symb_eq)
-    >>= fun op ->
-    Tag.parse
-    >>= fun t' -> return (if Option.is_none op then LT (t, t') else LTE (t, t'))
-    )
+    ( Tag.parse >>= fun t ->
+      parse_symb symb_lt >> option (parse_symb symb_eq) >>= fun op ->
+      Tag.parse >>= fun t' ->
+      return (if Option.is_none op then LT (t, t') else LTE (t, t')) )
       st
 
   let tags = function
-    | LT (t, t') -> Tags.of_list [t; t']
-    | LTE (t, t') -> Tags.of_list [t; t']
+    | LT (t, t') -> Tags.of_list [ t; t' ]
+    | LTE (t, t') -> Tags.of_list [ t; t' ]
 
   let subst_tags theta = function
     | LT ts -> LT (Pair.map (Tagpairs.apply_to_tag theta) ts)
@@ -72,29 +51,23 @@ module Constraint = struct
 end
 
 module Elt = Constraint
-include Listset.Make (Constraint)
+module T = Listset.Make (Constraint)
+include T
 
 let to_string cs = if is_empty cs then "" else to_string cs
-
 let pp fmt cs = if is_empty cs then Format.fprintf fmt "" else pp fmt cs
-
 let to_string_list cs = map_to_list Constraint.to_string cs
 
 let parse st =
-  ( attempt (sep_by Constraint.parse (parse_symb symb_comma))
-  <|> return []
+  ( attempt (sep_by Constraint.parse (parse_symb symb_comma)) <|> return []
   >>= fun cs ->
-  let cs = of_list cs in
-  if is_empty cs then return cs else Tokens.colon >> return cs )
+    let cs = of_list cs in
+    if is_empty cs then return cs else Tokens.colon >> return cs )
     st
 
 let of_string s = handle_reply (MParser.parse_string parse s ())
-
-let tags cs =
-  fold (fun c ts -> Tags.union ts (Constraint.tags c)) cs Tags.empty
-
+let tags cs = fold (fun c ts -> Tags.union ts (Constraint.tags c)) cs Tags.empty
 let tag_pairs cs = Tagpairs.mk (tags cs)
-
 let subst_tags theta cs = map (Constraint.subst_tags theta) cs
 
 let generate ?(avoid = Tags.empty) ?(augment = true) t ts =
@@ -104,31 +77,54 @@ let generate ?(avoid = Tags.empty) ?(augment = true) t ts =
   in
   Tags.map_to add empty (fun t' -> Constraint.LT (t', t)) ts
 
-let infer_constraint = function
-  | Constraint.LT (t1, t2), Constraint.LT (t1', t2') ->
-      Option.mk (Tag.equal t2 t1') (Constraint.LT (t1, t2'))
-  | Constraint.LT (t1, t2), Constraint.LTE (t1', t2') ->
-      Option.mk (Tag.equal t2 t1') (Constraint.LT (t1, t2'))
-  | Constraint.LTE (t1, t2), Constraint.LT (t1', t2') ->
-      Option.mk (Tag.equal t2 t1') (Constraint.LT (t1, t2'))
-  | Constraint.LTE (t1, t2), Constraint.LTE (t1', t2') ->
-      Option.mk (Tag.equal t2 t1') (Constraint.LTE (t1, t2'))
+module WH = Ephemeron.K1.Make (T)
 
-let close cs =
-  let ts = tags cs in
-  let cs = Tags.map_to add cs (fun t -> Constraint.LTE (t, t)) ts in
-  let cs =
-    opt_map_to add cs
-      (function
-        | Constraint.LT (t, t') -> Some (Constraint.LTE (t, t')) | _ -> None)
-      cs
+let close : t -> t =
+  let cache = WH.create 128 in
+  let add_if_absent c cs acc = if mem c cs then acc else c :: acc in
+  let add_inferred_constraint cs constraint_pair acc =
+    let open Constraint in
+    match constraint_pair with
+    | LT (t1, t2), LT (t1', t2')
+    | LT (t1, t2), LTE (t1', t2')
+    | LTE (t1, t2), LT (t1', t2')
+      when Tag.equal t2 t1' ->
+        add_if_absent (LT (t1, t2')) cs acc |> add_if_absent (LTE (t1, t2')) cs
+    | LTE (t1, t2), LTE (t1', t2') when Tag.equal t2 t1' ->
+        add_if_absent (LTE (t1, t2')) cs acc
+    | _, _ -> acc
   in
-  let gen cs =
-    let cs_list = to_list cs in
-    let allpairs = Blist.cartesian_product cs_list cs_list in
-    Blist.map_to (Option.dest Fun.id add) cs infer_constraint allpairs
+  let close cs =
+    let ts = tags cs in
+    let cs = Tags.map_to add cs (fun t -> Constraint.LTE (t, t)) ts in
+    let cs =
+      opt_map_to add cs
+        (function
+          | Constraint.LT (t, t') -> Some (Constraint.LTE (t, t')) | _ -> None)
+        cs
+    in
+    let rec gen cs to_consider =
+      (* Format.eprintf "#### start %a@." pp cs; *)
+      let cs_list = to_list cs in
+      let pairs_to_consider = Blist.cartesian_product cs_list to_consider in
+      let new_constraints =
+        List.fold_left
+          (fun acc pair -> add_inferred_constraint cs pair acc)
+          [] pairs_to_consider
+      in
+      if List.is_empty new_constraints then cs
+      else
+        let cs = Blist.map_to add cs Fun.id new_constraints in
+        gen cs new_constraints
+    in
+    gen cs (to_list cs)
   in
-  fixpoint gen cs
+  fun cs ->
+    try WH.find cache cs
+    with Not_found ->
+      let result = close cs in
+      WH.add cache cs result;
+      result
 
 let remove_schema cs used =
   let tags =
@@ -143,12 +139,12 @@ let remove_schema cs used =
         Fun.swap for_all cs' (function
           | Constraint.LT (t', t'') ->
               Tags.Elt.equal t t'' && not (Tags.Elt.equal t t')
-          | Constraint.LTE (_, t') -> Tags.Elt.equal t t' )
+          | Constraint.LTE (_, t') -> Tags.Elt.equal t t')
       then Some "UBound"
       else if
         Fun.swap for_all cs' (function
           | Constraint.LTE (t', _) -> Tags.Elt.equal t t'
-          | _ -> false )
+          | _ -> false)
       then Some "LBound"
       else None
     in
@@ -204,8 +200,8 @@ let subsumes cs cs' =
   in
   for_all (Fun.swap mem cs) cs'
 
-let unify ?(total = false) ?(inverse = false) ?(update_check = Fun._true) cs
-    cs' cont init_state =
+let unify ?(total = false) ?(inverse = false) ?(update_check = Fun._true) cs cs'
+    cont init_state =
   mk_unifier total false
     (Fun.direct inverse (Elt.unify ~update_check))
     cs cs' cont init_state

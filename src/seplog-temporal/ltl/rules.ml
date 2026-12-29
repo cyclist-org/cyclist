@@ -431,7 +431,7 @@ let dobackl idx prf =
         Rule.mk_backrule
           false
           (fun _ _ -> [targ_idx])
-          (fun s s' ->
+          (fun _ _ ->
             [(Tagpairs.reflect tagpairs), "Backl"])
       ] in
     Rule.first (Blist.map f apps) idx prf
@@ -502,7 +502,7 @@ let backlink_cut defs =
   let rl s1 s2 =
     if !termination then [] else
       (* let () = incr step in *)
-      let ((sf1,cmd1,tf1),(sf2,cmd2,tf2)) = (s1,s2) in
+      let ((sf1,cmd1,_),(sf2,cmd2,_)) = (s1,s2) in
       if not (Cmd.is_while cmd1) then [] else
 	(* let () = debug (fun () -> "CUTLINK3: trying: " ^ (Seq.to_string s2)) in   *)
 	(* let () = debug (fun () -> "                  " ^ (Seq.to_string s1)) in   *)

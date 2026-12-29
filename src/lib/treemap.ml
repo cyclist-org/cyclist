@@ -4,36 +4,33 @@ module Make (T : Utilsigs.BasicType) = struct
   include Map.Make (T)
 
   let equal eq m m' = m == m' || equal eq m m'
-
   let compare comp m m' = if m == m' then 0 else compare comp m m'
 
-  let hash h m =
-    fold (fun k v a -> genhash a (genhash (T.hash k) (h v))) m 0x9e3779b9
+  let hash_fold_t hash_fold_v state map =
+    fold
+      (fun k v st -> hash_fold_v (T.hash_fold_t st k) v)
+      map
+      (Ppx_hash_lib.Std.Hash.fold_int state (cardinal map))
 
   let rec fixpoint eq f x =
     let y = f x in
     if equal eq x y then x else fixpoint eq f y
 
   (* NB this prioritises bindings of the first argument *)
-  let union m m' = fold add m m'
+  let union m m' =
+    merge
+      (fun _k v_opt v_opt' ->
+        match (v_opt, v_opt') with Some _, _ -> v_opt | _, _ -> v_opt')
+      m m'
 
-  let of_list l = Blist.fold_left (fun m (k, v) -> add k v m) empty l
-
-  let to_list = bindings
-
-  exception Found
-
-  let find_map f (m : 'a t) =
-    let found = ref None in
+  let find_map (type a) (f : key -> 'v -> a option) (s : 'v t) =
+    let exception Found of a option in
     try
       iter
-        (fun k v ->
-          if f k v then (
-            found := Some (k, v) ;
-            raise Found ) )
-        m ;
+        (fun k v -> match f k v with None -> () | some -> raise (Found some))
+        s;
       None
-    with Found -> !found
+    with Found some -> some
 
   let pp pp_val fmt m =
     let aux fmt m =

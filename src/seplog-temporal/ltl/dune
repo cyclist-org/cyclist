@@ -1,11 +1,14 @@
 (library
  (name seplog_ltl)
  (public_name cyclist.seplog.ltl)
+ (preprocess
+  (pps ppx_compare ppx_hash))
+ (flags
+  (:standard -open Ppx_compare_lib.Builtin -open
+    Ppx_hash_lib.Std.Hash.Builtin))
  (libraries lib generic mparser seplog while)
- (modules sl_form_rho sl_heap_rho sl_rho ltl_form program rules))
+ (modules :standard))
 
-(executable
- (name prove)
- (public_name seplogltl_prove)
- (libraries lib generic seplog while seplog_ltl)
- (modules prove))
+(toplevel
+ (name sltop)
+ (libraries lib generic seplog))

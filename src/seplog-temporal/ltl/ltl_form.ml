@@ -1,7 +1,6 @@
 open Lib
 open Symbols
 open MParser
-open Fun
 open Generic
 open Seplog
 
@@ -12,11 +11,10 @@ type t =
   | F of t * int
   | And of t list * int
   | Or of t list * int
+[@@deriving compare, equal, hash]
 
 let depth = function
   | Atom(_,d) | Next(_,d) | G(_,_,d) | F(_,d) | And(_,d) | Or(_,d) -> d
-
-let hash = Hashtbl.hash
 
 let is_atom = function
   | Atom _ -> true
@@ -82,7 +80,7 @@ let unfold_f f = match f with
   | _ -> invalid_arg "unfold_f"
 
 let unfold_or f = match f with
-  | Or(fs,i) -> begin match (List.length fs) with
+  | Or(fs,_) -> begin match (List.length fs) with
     | 0
     | 1 -> invalid_arg "unfold_or"
     | 2 -> (List.hd fs, List.hd (List.tl fs))
@@ -91,7 +89,7 @@ let unfold_or f = match f with
   | _ -> invalid_arg "unfold_or"
 
 let unfold_and f = match f with
-  | And(fs,i) -> begin match (List.length fs) with
+  | And(fs,_) -> begin match (List.length fs) with
       | 0
       | 1 -> invalid_arg "unfold_or"
       | 2 -> (List.hd fs, List.hd (List.tl fs))
@@ -108,72 +106,40 @@ let rec fold f acc g = match g with
 let for_all f g =
   fold (fun g' acc -> acc && f g') true g
 
-let exists f g =
-  fold (fun g' acc -> acc || f g') false g
+(* let exists f g =
+  fold (fun g' acc -> acc || f g') false g *)
 
-let rec _to_string f =
-  (if is_and f || is_or f then bracket else id) (to_string f)
-and to_string = function
-  | Atom(a,_) -> Sl_heap_rho.to_string a
-  | Next(f,_) -> "X" ^ (_to_string f)
-  | G(tag, f, _) -> "G_" ^ (Tags.Elt.to_string tag) ^ (_to_string f)
-  | F(f, _) -> "F" ^ (_to_string f)
+let rec pp fmt =
+  let pp_tag fmt t =
+    if Tags.is_anonymous t
+      then Format.fprintf fmt ""
+      else Format.fprintf fmt "_[%a]" Tags.Elt.pp t
+  in
+  function
+  | Atom(a,_) ->
+    Sl_heap_rho.pp fmt a
+  | Next(f,_) ->
+    Format.fprintf fmt "%s %a" symb_next.str pp f
+  | G(tag, f, _) ->
+    Format.fprintf fmt "%s%a %a" symb_next.str pp_tag tag pp f
+  | F(f, _) ->
+    Format.fprintf fmt "%s %a" symb_f.str pp f
   | And(fs,_) ->
-Blist.to_string
-  " & "
-  (fun g -> (if is_or g then bracket else id) (to_string g))
-  fs
+    Format.fprintf fmt "(%a)"
+      (Format.pp_print_list
+        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_and.sep) pp)
+      fs
   | Or(fs,_) ->
-Blist.to_string " | " to_string fs
+    Format.fprintf fmt "(%a)"
+      (Format.pp_print_list
+        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_or.sep) pp)
+      fs
 
-(* let rec to_melt f =
-  match f with
-  | Atom(a,_) -> Sl_heap_rho.to_melt a
-  | Next(f,_) -> Latex.concat [symb_next.melt; to_melt f]
-  | G(_,f,_) -> Latex.concat [symb_g.melt; to_melt f]
-  | F(f,_) -> Latex.concat [symb_f.melt; to_melt f]
-  | And(fs,_) -> Latex.concat (Latex.list_insert symb_and.melt (Blist.map to_melt fs))
-  | Or(fs,_) -> Latex.concat (Latex.list_insert symb_or.melt (Blist.map to_melt fs)) *)
-
-let pp fmt f = Format.fprintf fmt "@[%s@]" (to_string f)
+let to_string f = mk_to_string pp f
 
 (* atoms must be minimal to be considered first after unfolding *)
-let rec compare f g =
-  let r = Int.compare (depth f) (depth g) in
-  if r<>0 then r else
-match (f,g) with
-| Atom(a, _), Atom(b, _) -> Sl_heap_rho.compare a b
-| Next(a,_), Next(b,_)
-| F(a,_), F(b,_)-> compare a b
-| G (atag, a, _), G(btag, b, _) ->
-  begin
-    match Tags.Elt.compare atag btag with
-    | 0 -> compare a b
-    | n -> n
-  end
-| And(a,_), And(b,_) | Or(a,_), Or(b,_) ->
-    let rec compare_list al bl =
-      begin
-        match (al,bl) with
-        | ([], []) -> 0
-        | ([], _) -> -1
-        | (_, []) -> 1
-        | (hd::tl, hd'::tl') ->
-            begin
-        match compare hd hd' with
-        | 0 -> compare_list tl tl'
-        | n -> n
-            end
-      end
-    in compare_list a b
-| Atom _, _ | _, Or _-> -1
-| Or _, _ | _, Atom _ -> 1
-| _, _ -> 1
-
-let equal f g = (compare f g)=0
-
 (* atoms must be minimal to be considered first after unfolding *)
-let rec compare_upto_tags f g =
+let compare_upto_tags f g =
   let r = Int.compare (depth f) (depth g) in
   if r<>0 then r else
 match (f,g) with
@@ -261,10 +227,10 @@ let rec to_slformula t =
   match t with
   | Atom(g,_) -> [g]
   | Or(fs,_) -> Blist.flatten (List.map to_slformula fs)
-  | And(fs,i) -> invalid_arg ((string_of_int i) ^"-AND- to_slformula" ^ to_string t)
-  | Next(fs,i) -> invalid_arg ((string_of_int i) ^"-NEXT- to_slformula" ^ to_string t)
-  | G(_,fs,i) -> invalid_arg ((string_of_int i) ^"-G- to_slformula" ^ to_string t)
-  | F(fs,i) -> invalid_arg ((string_of_int i) ^"-F- to_slformula" ^ to_string t)
+  | And(_,i) -> invalid_arg ((string_of_int i) ^"-AND- to_slformula" ^ to_string t)
+  | Next(_,i) -> invalid_arg ((string_of_int i) ^"-NEXT- to_slformula" ^ to_string t)
+  | G(_,_,i) -> invalid_arg ((string_of_int i) ^"-G- to_slformula" ^ to_string t)
+  | F(_,i) -> invalid_arg ((string_of_int i) ^"-F- to_slformula" ^ to_string t)
 
 let rec extract_checkable_slformula t =
   match t with
@@ -325,7 +291,7 @@ let rec _complete_tags avoid f =
     (mk f n, Tags.union avoid used) in
   let do_list avoid fs =
     let g (fs, avoid) f =
-      let (f', used) = _complete_tags avoid f in
+      let (_, used) = _complete_tags avoid f in
       (f::fs, Tags.union avoid used) in
     let (fs, used) = Blist.fold_left g ([], avoid) fs in
     (Blist.rev fs, used) in

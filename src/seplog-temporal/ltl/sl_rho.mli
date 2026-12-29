@@ -27,10 +27,11 @@ val diff : t -> t -> t
     [rho'] from [rho] *)
 
 val bindings : t -> (Term.t * int) list
-(** Return mapping as a list of pairs of terms and values
-	 Additional guarantees:
-- Pairs are ordered lexicographically, based on [Term.compare].
+(** [bindings rho] returns the mapping as a list of pairs of terms and values.
+    Additional guarantees:
+    - Pairs are ordered lexicographically, based on [Term.compare].
 *)
+
 val of_list : (Term.t * int) list -> t
 
 val subst : Term.Subst.t -> t -> t

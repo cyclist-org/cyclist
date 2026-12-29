@@ -23,14 +23,21 @@
  (name cyclist)
  (synopsis "Cyclist is a framework for building cyclic theorem provers")
  (depends
-  (ocaml (>= 4.08.0))
+  (ocaml (>= 5.3))
   (stdlib-shims :build)
-  (dune-configurator :build)
+  (dune-configurator (and :build (>= 3.0)))
   (mparser-re (>= 1.3))
+  (cmdliner (>= 2.0))
+  dune-build-info
   (hashcons (>= 1.0.1))
   (hashset (>= 1.0.0))
-  (ocamlgraph (>= 1.8.7))))
-
-(formatting disabled)
+  (ocamlgraph (>= 1.8.7))
+  (odoc :with-doc)
+  ; Must match the version pinned in .ocamlformat.
+  (ocamlformat (and (= 0.28.1) :with-dev-setup))
+  ppx_compare
+  ppx_hash
+  (ppx_expect :with-test)
+  ))
 
 (generate_opam_files true)

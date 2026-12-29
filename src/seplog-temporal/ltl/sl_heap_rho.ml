@@ -4,34 +4,24 @@ open Symbols
 open MParser
 open Seplog
 
-let split_heaps = ref true
-
 type abstract1 = Term.Set.t option
 type abstract2 = Tags.t option
 
-type symheap =
-  {
-		rho : Sl_rho.t;
-    eqs : Uf.t;
-    deqs : Deqs.t;
-    ptos : Ptos.t;
-    inds : Tpreds.t;
-    mutable _terms : Term.Set.t option;
-    mutable _vars : Term.Set.t option;
-    mutable _tags : Tags.t option
-  }
+type symheap = {
+  rho : Sl_rho.t;
+  eqs : Uf.t;
+  deqs : Deqs.t;
+  ptos : Ptos.t;
+  inds : Tpreds.t;
+  mutable _terms : Term.Set.t option; [@ignore]
+  mutable _vars : Term.Set.t option; [@ignore]
+  mutable _tags : Tags.t option [@ignore]
+}
+[@@deriving compare, equal, hash]
 
-type t = symheap
+type t = symheap  [@@deriving compare, equal, hash]
 
 (* accessors *)
-
-let equal h h' =
-  h == h' ||
-	Sl_rho.equal h.rho h'.rho &&
-  Uf.equal h.eqs h'.eqs &&
-  Deqs.equal h.deqs h'.deqs &&
-  Ptos.equal h.ptos h'.ptos &&
-  Tpreds.equal h.inds h'.inds
 
 let equal_upto_tags h h' =
   h == h' ||
@@ -42,32 +32,6 @@ let equal_upto_tags h h' =
   Tpreds.equal_upto_tags h.inds h'.inds
 
 include Fixpoint.Make(struct type t = symheap let equal = equal end)
-
-let compare f g =
-  if f == g then 0 else
-		match Sl_rho.compare f.rho g.rho with
-		| n when n<>0 -> n
-		| _ -> match Uf.compare f.eqs g.eqs with
-   				 | n when n <>0 -> n
-    			 | _ -> match Deqs.compare f.deqs g.deqs with
-        					| n when n <>0 -> n
-        					| _ -> match Ptos.compare f.ptos g.ptos with
-            						| n when n <>0 -> n
-            						| _ -> Tpreds.compare f.inds g.inds
-
-(* custom hash function so that memoization fields are ignored when hashing *)
-(* so that the hash invariant is preserved [a = b => hash(a) = hash(b)] *)
-(* FIXME: memoize hash as well? *)
-let hash h =
-	genhash
-  (genhash
-    (genhash
-      (genhash
-        (Tpreds.hash h.inds)
-        (Ptos.hash h.ptos))
-      (Deqs.hash h.deqs))
-    (Uf.hash h.eqs))
-	(Sl_rho.hash h.rho)
 
 let terms f =
   match f._terms with
@@ -293,8 +257,8 @@ let parse st =
 let of_string s =
   handle_reply (MParser.parse_string parse s ())
 
-let add_rho h t v =
-	{ h with rho = Sl_rho.add t v h.rho; _terms=None; _vars=None; _tags=None }
+(* let add_rho h t v =
+	{ h with rho = Sl_rho.add t v h.rho; _terms=None; _vars=None; _tags=None } *)
 let add_eq h eq =
   { h with eqs = Uf.add eq h.eqs; _terms=None; _vars=None; _tags=None }
 let add_deq h deq =
@@ -343,7 +307,7 @@ let project f xs =
     not (Term.is_nil x) &&
     not (Blist.exists (fun y -> Term.equal x y) xs) in
   let pair_nin_lst (x, y) = trm_nin_lst x || trm_nin_lst y in
-  let rec proj_eqs h =
+  let proj_eqs h =
     let do_eq x y h' =
       let x_nin_lst = trm_nin_lst x in
       let y_nin_lst = trm_nin_lst y in

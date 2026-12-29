@@ -1,36 +1,49 @@
 module Make (T : Utilsigs.BasicType) :
-  Utilsigs.OrderedContainer with type elt = T.t =
-struct
+  Utilsigs.OrderedContainer with type elt = T.t = struct
   module MSet = Listmultiset.Make (T)
   include MSet
   include Fixpoint.Make (MSet)
 
-  let rec uniq = function
-    | ([] | [_]) as l -> l
-    | x :: (x' :: _ as tl) -> (
-      match T.compare x x' with
-      | 0 -> uniq tl
-      | i when Int.( < ) i 0 -> x :: uniq tl
-      | _ -> failwith "uniq" )
+  let of_list l = Blist.sort_uniq T.compare l
 
-  let of_list l = uniq (Blist.fast_sort T.compare l)
+  (* linear scan instead of merge and then sort *)
+  let union xs ys =
+    let rec merge_dedup xs ys =
+      match (xs, ys) with
+      | [], zs | zs, [] -> zs
+      | x :: xs', y :: ys' -> (
+          match T.compare x y with
+          | 0 -> x :: merge_dedup xs' ys'
+          | n when n < 0 -> x :: merge_dedup xs' ys
+          | _ -> y :: merge_dedup xs ys')
+    in
+    merge_dedup xs ys
 
-  let union xs ys = uniq (Blist.merge T.compare xs ys)
-
-  let union_of_list l = uniq (Blist.fold_left union [] l)
+  (* same logic as in Listmultiset.union_of_list *)
+  let union_of_list l =
+    let rec merge_pairs = function
+      | ([] | [ _ ]) as l -> l
+      | x :: y :: rest -> union x y :: merge_pairs rest
+    in
+    let rec loop = function
+      | [] -> []
+      | [ x ] -> x
+      | l -> loop (merge_pairs l)
+    in
+    loop l
 
   let map f xs = of_list (Blist.map f xs)
 
   let rec add x = function
-    | [] -> [x]
+    | [] -> [ x ]
     | y :: ys as zs -> (
-      match T.compare x y with
-      | 0 -> zs
-      | n when Int.( < ) n 0 -> x :: zs
-      | _ -> y :: add x ys )
+        match T.compare x y with
+        | 0 -> zs
+        | n when Int.( < ) n 0 -> x :: zs
+        | _ -> y :: add x ys)
 
   let rec subsets xs =
-    if is_empty xs then [empty]
+    if is_empty xs then [ empty ]
     else
       let x = choose xs in
       let xs = remove x xs in

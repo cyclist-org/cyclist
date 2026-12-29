@@ -112,7 +112,7 @@ module Cond =
 	  | (-2) -> [SH.with_rho f (Sl_rho.add rho_var (-1) f.SH.rho)]
 	  | (-1) -> [SH.with_rho f (Sl_rho.add rho_var (-2) f.SH.rho)]
 	  | _ -> []
-	with not_found -> begin let f' = SH.with_rho f (Sl_rho.add rho_var (-1) f.SH.rho) in
+	with Not_found -> begin let f' = SH.with_rho f (Sl_rho.add rho_var (-1) f.SH.rho) in
 				let f'' = SH.with_rho f (Sl_rho.add rho_var (-2) f.SH.rho) in
 				[f';f'']
 			  end
@@ -311,8 +311,8 @@ module Cmd =
       | ProcCall(p, args) -> (p, args)
       | _ -> raise WrongCmd
     let _dest_deref = function
-      | Load(x,e,s) -> e
-      | Store(e1,s,e2) -> e1
+      | Load(_,e,_) -> e
+      | Store(e1,_,_) -> e1
       | Free(e) -> e
       | _ -> raise WrongCmd
     let _dest_branching = function
@@ -374,7 +374,7 @@ module Cmd =
       | IfElse(cond,cmd,cmd') ->
         Term.Set.union (Term.Set.union (Cond.vars cond) (terms cmd)) (terms cmd')
       | While(cond,cmd) -> Term.Set.union (Cond.vars cond) (terms cmd)
-      | ProcCall(p, args) -> Term.Set.of_list args
+      | ProcCall(_, args) -> Term.Set.of_list args
     and terms l =
       Blist.fold_left (fun s c -> Term.Set.union s (cmd_terms c.cmd)) Term.Set.empty l
 
@@ -573,7 +573,7 @@ module Seq =
 
     let tagset_one = Tags.singleton Tags.anonymous
     let tagpairs_one = Tagpairs.mk tagset_one
-    let tags (sf,cmd,tf) = Tags.union (Sl_form_rho.tags sf) (Ltl_form.tags tf)
+    let tags (sf,_,tf) = Tags.union (Sl_form_rho.tags sf) (Ltl_form.tags tf)
     let tag_pairs (sf,_,tf) =Tagpairs.union (Sl_form_rho.tag_pairs sf) (Tagpairs.mk (Ltl_form.outermost_tag tf))
     let sep_vars (sf,_,_) = Sl_form_rho.vars sf
     let temp_vars (_,_,tf) = Ltl_form.vars tf
@@ -602,11 +602,11 @@ module Seq =
       Ltl_form.equal_upto_tags tf tf'
 
 
-    let subsumed (sf,cmd,tf) (sf',cmd',tf') =
+    let subsumed (sf,cmd,_) (sf',cmd',_) =
       Cmd.equal cmd cmd' &&
 	(if !termination then Sl_form_rho.subsumed else Sl_form_rho.subsumed_upto_tags)
           ~total:false  sf' sf
-    let subsumed_upto_tags (sf,cmd,tf) (sf',cmd',tf') =
+    let subsumed_upto_tags (sf,cmd,_) (sf',cmd',_) =
       Cmd.equal cmd cmd' &&
 	Sl_form_rho.subsumed_upto_tags ~total:false sf' sf
 
