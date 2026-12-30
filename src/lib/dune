@@ -7,4 +7,4 @@
  (flags
   (:standard -open Ppx_compare_lib.Builtin -open
     Ppx_hash_lib.Std.Hash.Builtin))
- (modules (:standard \ trie)))
+ (modules :standard))
