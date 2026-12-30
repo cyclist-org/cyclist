@@ -3,6 +3,6 @@
 ; directories stay hidden: slmc and sl_disproof write many thousands of result
 ; files, and asl_whl has no traced cases.
 
-(dirs fo ltl procs sl slsat soundness whl whl_abd)
+(dirs fo ltl procs sl slsat soundness whl whl_abd whl_ctl whl_ltl)
 
-(data_only_dirs fo ltl procs sl slsat soundness whl whl_abd)
+(data_only_dirs fo ltl procs sl slsat soundness whl whl_abd whl_ctl whl_ltl)

@@ -13,6 +13,7 @@ in afterwards with
   dune test tests/proof-trace --auto-promote && dune fmt
 """
 
+import math
 import os
 import subprocess
 import sys
@@ -21,7 +22,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-EXE = ROOT / "_build" / "default" / "src" / "cli" / "cyclist.exe"
+DUNE = "dune"
+EXE = Path(".") / "src" / "cli" / "cyclist.exe"
+DUNE_EXEC = [DUNE, "exec", str(EXE), "--"]
 
 # (directory under benchmarks/, case name prefix, cyclist arguments, test
 # files). The case's input, a line of a .tst file or the path of any other
@@ -39,13 +42,19 @@ FAMILIES = [
     ("soundness", "soundness", ["checkproof", "-R", "edge", "-f"], "*.prf"),
     ("whl", "whl", ["while", "prove", "-D", "examples/sl.defs", "-P"], "*.wl"),
     ("whl_abd", "whl_abd", ["while", "abduce", "-P"], "*.wl"),
+    ("whl_ctl/cade-jar", "whl_ctl-cade-jar", ["ctl-while", "prove", "-P"], "*.ctl"),
+    ("whl_ctl/core", "whl_ctl-core", ["ctl-while", "prove", "-P"], "*.ctl"),
+    ("whl_ctl/gc", "whl_ctl-gc", ["ctl-while", "prove", "-P"], "*.ctl"),
+    ("whl_ctl/microbench", "whl_ctl-microbench", ["ctl-while", "prove", "-P"], "*.ctl"),
+    ("whl_ctl/systems", "whl_ctl-systems", ["ctl-while", "prove", "-P"], "*.ctl"),
+    ("whl_ltl", "whl_ltl", ["ltl-while", "prove", "-P"], "*.ltl"),
 ]
 
 # Must match Proof_trace.run, which adds the flags of evidence_flags.
 TIMEOUT = 60
 # Cases slower than this are dropped, so that a slower or loaded host does not
 # turn them into timeouts.
-MAX_SECS = 15
+MAX_SECS = math.ceiling(TIMEOUT / 2)
 # Exit codes of a verdict: proved/SAT/valid, not proved/UNSAT, invalid.
 VERDICTS = {0, 1, 255}
 
@@ -71,8 +80,9 @@ def run_case(args):
     env.pop("OCAMLRUNPARAM", None)
     start = time.monotonic()
     try:
+        CMD = DUNE_EXEC + args + evidence_flags(args)
         p = subprocess.run(
-            [EXE] + args + evidence_flags(args), cwd=ROOT, env=env,
+            CMD, cwd=ROOT, env=env,
             stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT + 5,
         )
     except subprocess.TimeoutExpired:
@@ -130,9 +140,12 @@ def write_family(where, kept):
     )
 
 
-def main():
+def main(families):
     subprocess.run(["dune", "build", "src/cli/cyclist.exe"], cwd=ROOT, check=True)
+    process_all = (len(families) == 0)
     for where, *family in FAMILIES:
+        if (not process_all and family[0] not in families):
+            continue
         kept = []
         for name, args in cases(where, *family):
             why = keep(args)
@@ -140,7 +153,16 @@ def main():
             if why is None:
                 kept.append((name, args))
         write_family(where, kept)
+        if (not process_all):
+            families.remove(family[0])
+            if (len(families) == 0):
+                break
+    for prefix in families:
+        print(f"Unknown test family: {prefix}", file=sys.stderr)
 
 
 if __name__ == "__main__":
-    main()
+    # Usage: python choose_cases.py [<family1> <family2> ...]
+    # If no test families are specified as command-line arguments, then all
+    # families are prcoessed
+    main(sys.argv[1:])
