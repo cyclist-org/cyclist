@@ -43,6 +43,5 @@ module Make (T : Utilsigs.BasicType) = struct
     mk_to_string (pp pp_val) m
 
   let submap eq m m' = for_all (fun k v -> mem k m' && eq v (find k m')) m
-
   let add_bindings bs m = List.fold_left (fun m (k, v) -> add k v m) m bs
 end

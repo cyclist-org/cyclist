@@ -36,7 +36,8 @@ val tag_pairs : t -> Tagpairs.t
     equalities and manipulating all other parts apart from [inds]. *)
 
 val has_untagged_preds : t -> bool
-(** [has_untagged_pred h] returns [true] iff [h] contains untagged predicates. *)
+(** [has_untagged_pred h] returns [true] iff [h] contains untagged predicates.
+*)
 
 val complete_tags : Tags.t -> t -> t
 (** [complete_tags exist ts h] returns the symbolic heap obtained from [h] by

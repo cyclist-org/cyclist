@@ -250,14 +250,14 @@ let symex_while_rule =
 (* For any H!  For this reason, unless this is fixed in another way we need to    *)
 (* restrict to substitutions that do not need rewrites under equalities to yield  *)
 (* the required sequent.                                                          *)
-let matches
-      ((f_bud, cmd_bud) as bud)
-      ((f_companion, cmd_companion) as companion) =
+let matches ((f_bud, cmd_bud) as bud)
+    ((f_companion, cmd_companion) as companion) =
   try
     if not (Cmd.equal cmd_bud cmd_companion) then []
     else
-      let (cs_bud, h_bud), (cs_companion, h_companion)
-        = Pair.map Form.dest (f_bud, f_companion) in
+      let (cs_bud, h_bud), (cs_companion, h_companion) =
+        Pair.map Form.dest (f_bud, f_companion)
+      in
       Unify.Unidirectional.realize
         (Unification.backtrack
            (Heap.unify_partial
@@ -266,34 +266,38 @@ let matches
                    (Unify.Unidirectional.avoid_replacing_trms !program_vars)))
            h_companion h_bud
            (Unify.Unidirectional.unify_tag_constraints cs_bud cs_companion
-              (Unify.Unidirectional.mk_verifier
-                  (fun (theta, tagpairs) ->
-                    let subst_seq =
-                      Seq.subst_tags tagpairs (Seq.subst theta companion) in
-                    let () =
-                      debug (fun _ -> "Checking unifier for backlinking") in
-                    let () =
-                      debug (fun _ ->
-                          "term substitution: "
-                          ^ Format.asprintf " %a" Subst.pp theta) in
-                    let () =
-                      debug (fun _ ->
-                          "tag substitution: " ^ Tagpairs.to_string tagpairs) in
-                    let () =
-                      debug (fun _ -> "bud seq: " ^ Seq.to_string bud) in
-                    let () =
-                      debug (fun _ ->
-                          "companion seq: " ^ Seq.to_string companion) in
-                    let () =
-                      debug (fun _ ->
-                          "substituted companion seq: "
-                          ^ Seq.to_string subst_seq) in
-                    let res = Seq.subsumed bud subst_seq in
-                    let () =
-                      debug (fun _ ->
-                          "Bud subsumes substituted companion: "
-                          ^ string_of_bool res) in
-                    res))))
+              (Unify.Unidirectional.mk_verifier (fun (theta, tagpairs) ->
+                   let subst_seq =
+                     Seq.subst_tags tagpairs (Seq.subst theta companion)
+                   in
+                   let () =
+                     debug (fun _ -> "Checking unifier for backlinking")
+                   in
+                   let () =
+                     debug (fun _ ->
+                         "term substitution: "
+                         ^ Format.asprintf " %a" Subst.pp theta)
+                   in
+                   let () =
+                     debug (fun _ ->
+                         "tag substitution: " ^ Tagpairs.to_string tagpairs)
+                   in
+                   let () = debug (fun _ -> "bud seq: " ^ Seq.to_string bud) in
+                   let () =
+                     debug (fun _ ->
+                         "companion seq: " ^ Seq.to_string companion)
+                   in
+                   let () =
+                     debug (fun _ ->
+                         "substituted companion seq: " ^ Seq.to_string subst_seq)
+                   in
+                   let res = Seq.subsumed bud subst_seq in
+                   let () =
+                     debug (fun _ ->
+                         "Bud subsumes substituted companion: "
+                         ^ string_of_bool res)
+                   in
+                   res))))
   with Not_symheap -> []
 
 (*    seq'     *)

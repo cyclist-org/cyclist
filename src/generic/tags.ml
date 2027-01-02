@@ -87,5 +87,7 @@ module Elt = struct
 end
 
 include Elt.Set
+
 type elt = Elt.t [@@deriving compare, equal, hash]
+
 include VM

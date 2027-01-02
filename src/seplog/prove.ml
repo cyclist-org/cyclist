@@ -8,9 +8,11 @@ let default_defs_path = "examples/sl.defs"
 (* [Rules.set_lemma_level] raises on anything outside 0..3, so let Cmdliner
    reject it first and report it as an ordinary command line error. *)
 let lemma_level = Cmdliner.Arg.enum [ ("0", 0); ("1", 1); ("2", 2); ("3", 3) ]
+
 (* [Rules.set_default_select_f] raises on anything outside 0..3, so let Cmdliner
    reject it first and report it as an ordinary command line error. *)
-let backlink_select = Cmdliner.Arg.enum [ ("0", 0); ("1", 1); ("2", 2); ("3", 3) ]
+let backlink_select =
+  Cmdliner.Arg.enum [ ("0", 0); ("1", 1); ("2", 2); ("3", 3) ]
 
 let set_seplog_opts bl lem it ip =
   Option.iter Rules.set_default_select_f bl;

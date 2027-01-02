@@ -182,8 +182,8 @@ let cmd =
       if di then Rules.show_invalidity_debug := true
     in
     Term.(
-      const apply $ entl_depth $ frame_depth $ debug_entailment
-      $ debug_frame $ debug_invalidity)
+      const apply $ entl_depth $ frame_depth $ debug_entailment $ debug_frame
+      $ debug_invalidity)
   in
   Cmd.v
     (Cmd.info "prove" ~doc:"Prove safety of a while program with procedures."
@@ -199,5 +199,4 @@ let cmd =
       const run $ defs $ prog $ termination $ prove_all $ entry_points
       (* max search depth disabled *)
       $ F.common_term ~max_depth:0 ()
-      $ Seplog.Prove.opts ()
-      $ side_effects)
+      $ Seplog.Prove.opts () $ side_effects)

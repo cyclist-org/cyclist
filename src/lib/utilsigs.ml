@@ -131,7 +131,7 @@ module type OrderedMap = sig
 
   val submap : ('a -> 'a -> bool) -> 'a t -> 'a t -> bool
   (** Decide if a map is included in another, using the provided value equality
-        predicate. *)
+      predicate. *)
 
   val add_bindings : (key * 'a) list -> 'a t -> 'a t
   (** Add all bindings in provided list to map. Bindings added last override

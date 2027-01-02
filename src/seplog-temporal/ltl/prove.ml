@@ -2,13 +2,13 @@ open Generic
 
 let default_defs_path = "examples/sl.defs"
 
-module Prover = Prover.Make(Program.Seq)
-module F = Frontend.Make(Prover)
+module Prover = Prover.Make (Program.Seq)
+module F = Frontend.Make (Prover)
 
 let run defs_path prog_path () () =
-  let (seq, prog, tfext) = Program.of_channel (open_in prog_path) in
+  let seq, prog, tfext = Program.of_channel (open_in prog_path) in
   let prog = Program.Cmd.number prog in
-  Program.set_program prog ;
+  Program.set_program prog;
   Rules.setup (Seplog.Defs.of_channel (open_in defs_path));
   F.exit (F.prove_seq !Rules.axioms !Rules.rules (seq, prog, tfext))
 

@@ -6,19 +6,14 @@ module Make (T : Utilsigs.BasicType) = struct
 
   let of_list l = Blist.fast_sort T.compare l
   let min_elt = Blist.hd
-  let min_elt_opt =
-    function
-    | [] -> None
-    | x::_ -> Some x
+  let min_elt_opt = function [] -> None | x :: _ -> Some x
 
   let rec max_elt = function
     | [] -> raise Not_found
     | [ x ] -> x
     | _ :: xs -> max_elt xs
-  let max_elt_opt = function
-    | [] -> None
-    | xs -> Some (max_elt xs)
 
+  let max_elt_opt = function [] -> None | xs -> Some (max_elt xs)
   let elements = to_list
 
   (* 5.5 requires this in [Set.S] *)
@@ -153,16 +148,17 @@ module Make (T : Utilsigs.BasicType) = struct
 
   let find_first_opt = find_suchthat_opt
   let find_first = find_suchthat
-  let find_last p =
-    function
+
+  let find_last p = function
     | [] -> raise Not_found
-    | x::xs ->
-      fold_left (fun acc y -> if (p y) then y else acc) x xs
+    | x :: xs -> fold_left (fun acc y -> if p y then y else acc) x xs
+
   let find_last_opt p xs =
-    fold_left (fun acc y -> if (p y) then (Some y) else acc) None xs
+    fold_left (fun acc y -> if p y then Some y else acc) None xs
+
   let choose_opt = min_elt_opt
   let add_seq seq = union (of_list (of_seq seq))
-  let to_seq_from y xs = to_seq (drop_while (fun x -> (T.compare x y) < 0) xs)
+  let to_seq_from y xs = to_seq (drop_while (fun x -> T.compare x y < 0) xs)
 
   include Fixpoint.Make (struct
     type nonrec t = t [@@deriving equal]
@@ -171,6 +167,7 @@ module Make (T : Utilsigs.BasicType) = struct
   include Unification.MakeUnifier (struct
     type t = T.t list [@@deriving equal]
     type elt = T.t
+
     let empty = empty
     let is_empty = is_empty
     let add = add

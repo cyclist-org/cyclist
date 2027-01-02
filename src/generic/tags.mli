@@ -25,7 +25,6 @@ end
 type elt = Elt.t [@@deriving compare, equal, hash]
 
 include OrderedContainer with type elt := elt
-
 include VarManager.I with type var := elt and type var_container = t
 
 val anonymous : elt

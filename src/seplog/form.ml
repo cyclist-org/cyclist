@@ -5,7 +5,6 @@ open MParser
 include Pair.Make (Ord_constraints) (Flist.Make (Heap))
 
 let empty = (Ord_constraints.empty, [ Heap.empty ])
-
 let of_heaps hs = (Ord_constraints.empty, hs)
 
 exception Not_symheap

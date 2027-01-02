@@ -1,7 +1,6 @@
 open Lib
 open Generic
 open Seplog
-
 open Symbols
 open MParser
 
@@ -22,89 +21,56 @@ type t =
 [@@deriving compare, equal, hash]
 
 let depth = function
-  | Final d | Atom(_,d) | Circle(_,d) | Diamond(_,d)
-  | Box(_,d) | AG(_,_,d) | EG(_,_,d) | AF(_,d) | EF(_,d)
-  | And(_,d) | Or(_,d) -> d
+  | Final d
+  | Atom (_, d)
+  | Circle (_, d)
+  | Diamond (_, d)
+  | Box (_, d)
+  | AG (_, _, d)
+  | EG (_, _, d)
+  | AF (_, d)
+  | EF (_, d)
+  | And (_, d)
+  | Or (_, d) ->
+      d
 
 let hash = Hashtbl.hash
+let is_final = function Final _ -> true | _ -> false
+let is_atom = function Atom _ -> true | _ -> false
+let is_circle = function Circle _ -> true | _ -> false
+let is_diamond = function Diamond _ -> true | _ -> false
+let is_box = function Box _ -> true | _ -> false
+let is_ag = function AG _ -> true | _ -> false
+let is_eg = function EG _ -> true | _ -> false
+let is_af = function AF _ -> true | _ -> false
+let is_ef = function EF _ -> true | _ -> false
+let is_and = function And _ -> true | _ -> false
+let is_or = function Or _ -> true | _ -> false
+let dest_atom = function Atom (x, _) -> x | _ -> invalid_arg "dest_atom"
+let dest_circle = function Circle (x, _) -> x | _ -> invalid_arg "dest_circle"
 
-let is_final = function
-  | Final _ -> true
-  | _ -> false
-let is_atom = function
-  | Atom _ -> true
-  | _ -> false
-let is_circle = function
-  | Circle _ -> true
-  | _ -> false
-let is_diamond = function
-  | Diamond _ -> true
-  | _ -> false
-let is_box = function
-  | Box _ -> true
-  | _ -> false
-let is_ag = function
-  | AG _ -> true
-  | _ -> false
-let is_eg = function
-  | EG _ -> true
-  | _ -> false
-let is_af = function
-  | AF _ -> true
-  | _ -> false
-let is_ef = function
-  | EF _ -> true
-  | _ -> false
-let is_and = function
-  | And _ -> true
-  | _ -> false
-let is_or = function
-  | Or _ -> true
-  | _ -> false
-
-let dest_atom = function
-  | Atom(x,_) -> x
-  | _ -> invalid_arg "dest_atom"
-let dest_circle = function
-  | Circle(x,_) -> x
-  | _ -> invalid_arg "dest_circle"
 let dest_diamond = function
-  | Diamond(x,_) -> x
+  | Diamond (x, _) -> x
   | _ -> invalid_arg "dest_diamond"
-let dest_box = function
-  | Box(x, _) -> x
-  | _ -> invalid_arg "dest_box"
-let dest_ag = function
-  | AG(ti,x,_) -> (ti,x)
-  | _ -> invalid_arg "dest_ag"
-let dest_eg = function
-  | EG(ti,x,_) -> (ti,x)
-  | _ -> invalid_arg "dest_eg"
-let dest_af = function
-  | AF(x,_) -> x
-  | _ -> invalid_arg "dest_af"
-let dest_ef = function
-  | EF(x,_) -> x
-  | _ -> invalid_arg "dest_ef"
-let dest_and = function
-  | And(x,_) -> x
-  | _ -> invalid_arg "dest_and"
-let dest_or = function
-  | Or(x,_) -> x
-  | _ -> invalid_arg "dest_or"
 
-let _mk_final n = (Final n)
-let _mk_atom a n = Atom(a, n)
-let _mk_circle f n = Circle(f, n)
-let _mk_diamond f n = Diamond(f, n)
-let _mk_box f n = Box(f, n)
-let _mk_ag t f n = AG(t, f, n)
-let _mk_eg t f n = EG(t, f, n)
-let _mk_af f n = AF(f, n)
-let _mk_ef f n = EF(f, n)
-let _mk_and fs n = And(fs, n)
-let _mk_or fs n = Or(fs, n)
-
+let dest_box = function Box (x, _) -> x | _ -> invalid_arg "dest_box"
+let dest_ag = function AG (ti, x, _) -> (ti, x) | _ -> invalid_arg "dest_ag"
+let dest_eg = function EG (ti, x, _) -> (ti, x) | _ -> invalid_arg "dest_eg"
+let dest_af = function AF (x, _) -> x | _ -> invalid_arg "dest_af"
+let dest_ef = function EF (x, _) -> x | _ -> invalid_arg "dest_ef"
+let dest_and = function And (x, _) -> x | _ -> invalid_arg "dest_and"
+let dest_or = function Or (x, _) -> x | _ -> invalid_arg "dest_or"
+let _mk_final n = Final n
+let _mk_atom a n = Atom (a, n)
+let _mk_circle f n = Circle (f, n)
+let _mk_diamond f n = Diamond (f, n)
+let _mk_box f n = Box (f, n)
+let _mk_ag t f n = AG (t, f, n)
+let _mk_eg t f n = EG (t, f, n)
+let _mk_af f n = AF (f, n)
+let _mk_ef f n = EF (f, n)
+let _mk_and fs n = And (fs, n)
+let _mk_or fs n = Or (fs, n)
 let mk_final = _mk_final 1
 let mk_atom a = _mk_atom a 1
 let mk_circle f = _mk_circle f (1 + depth f)
@@ -114,52 +80,64 @@ let mk_ag t f = _mk_ag t f (1 + depth f)
 let mk_eg t f = _mk_eg t f (1 + depth f)
 let mk_af f = _mk_af f (1 + depth f)
 let mk_ef f = _mk_ef f (1 + depth f)
-let mk_and fs =
-  _mk_and fs (1 + (List.fold_left (fun d f -> max (depth f) d) 0 fs))
-let mk_or fs =
-  _mk_or fs (1 + (List.fold_left (fun d f -> max (depth f) d) 0 fs))
+let mk_and fs = _mk_and fs (1 + List.fold_left (fun d f -> max (depth f) d) 0 fs)
+let mk_or fs = _mk_or fs (1 + List.fold_left (fun d f -> max (depth f) d) 0 fs)
 
-let unfold_ag f = match f with
-  | AG(_,inner,_) -> (inner,mk_box f)
+let unfold_ag f =
+  match f with
+  | AG (_, inner, _) -> (inner, mk_box f)
   | _ -> invalid_arg "unfold_ag"
 
-let unfold_eg f = match f with
-  | EG(_,inner,_) -> (inner,mk_diamond f)
+let unfold_eg f =
+  match f with
+  | EG (_, inner, _) -> (inner, mk_diamond f)
   | _ -> invalid_arg "unfold_eg"
 
-let unfold_af f = match f with
-  | AF(inner,_) -> (inner, mk_box f)
+let unfold_af f =
+  match f with
+  | AF (inner, _) -> (inner, mk_box f)
   | _ -> invalid_arg "unfold_af"
 
-let unfold_ef f = match f with
-  | EF(inner,_) -> (inner, mk_diamond f)
+let unfold_ef f =
+  match f with
+  | EF (inner, _) -> (inner, mk_diamond f)
   | _ -> invalid_arg "unfold_ef"
 
-let unfold_or f = match f with
-  | Or(fs,_) -> begin match fs with
-    | [] | [_] -> invalid_arg "unfold_or"
-    | [f;f'] -> (f, f')
-    | f::_ -> (f, mk_or fs)
+let unfold_or f =
+  match f with
+  | Or (fs, _) -> begin
+      match fs with
+      | [] | [ _ ] -> invalid_arg "unfold_or"
+      | [ f; f' ] -> (f, f')
+      | f :: _ -> (f, mk_or fs)
     end
   | _ -> invalid_arg "unfold_or"
 
-let unfold_and f = match f with
-  | And(fs,_) -> begin match fs with
-    | [] | [_] -> invalid_arg "unfold_and"
-    | [f;f'] -> (f, f')
-    | f::fs -> (f, mk_and fs)
+let unfold_and f =
+  match f with
+  | And (fs, _) -> begin
+      match fs with
+      | [] | [ _ ] -> invalid_arg "unfold_and"
+      | [ f; f' ] -> (f, f')
+      | f :: fs -> (f, mk_and fs)
     end
   | _ -> invalid_arg "unfold_or"
 
-let rec fold f acc g = match g with
+let rec fold f acc g =
+  match g with
   | Atom _ | Final _ -> f g acc
-  | Circle(h,_) | Diamond(h,_) | Box(h,_)
-  | AG(_,h,_) | EG(_,h,_) | AF(h,_) | EF(h,_) -> f g (f h acc)
-  | And(fs,_) | Or(fs,_) ->
+  | Circle (h, _)
+  | Diamond (h, _)
+  | Box (h, _)
+  | AG (_, h, _)
+  | EG (_, h, _)
+  | AF (h, _)
+  | EF (h, _) ->
+      f g (f h acc)
+  | And (fs, _) | Or (fs, _) ->
       f g (List.fold_left (fun acc h -> fold f acc h) acc fs)
 
-let for_all f g =
-  fold (fun g' acc -> acc && f g') true g
+let for_all f g = fold (fun g' acc -> acc && f g') true g
 
 (* let exists f g =
   fold (fun g' acc -> acc || f g') false g *)
@@ -171,90 +149,79 @@ let pp_sym fmt s = Format.pp_print_as fmt 1 s
 
 let rec pp fmt =
   let pp_tag fmt t =
-    if Tags.is_anonymous t
-      then Format.fprintf fmt ""
-      else Format.fprintf fmt "_[%a]" Tags.Elt.pp t
+    if Tags.is_anonymous t then Format.fprintf fmt ""
+    else Format.fprintf fmt "_[%a]" Tags.Elt.pp t
   in
   function
-  | Final(_) ->
-    Format.pp_print_text fmt "final"
-  | Atom(a,_) ->
-    Heap.pp fmt a
-  | Circle(f,_) ->
-    Format.fprintf fmt "%a %a" pp_sym "◯" pp f
-  | Diamond(f,_) ->
-    Format.fprintf fmt "%a %a" pp_sym "◇" pp f
-  | Box(f,_) ->
-    Format.fprintf fmt "%a %a" pp_sym "□" pp f
-  | AG(tag, f, _) ->
-    Format.fprintf fmt "AG%a %a" pp_tag tag pp f
-  | EG(tag, f, _) ->
-    Format.fprintf fmt "EG%a %a" pp_tag tag pp f
-  | AF(f,_) ->
-    Format.fprintf fmt "AF %a" pp f
-  | EF(f,_) ->
-    Format.fprintf fmt "EF %a" pp f
-  | And(fs,_) ->
-    Format.fprintf fmt "(%a)"
-      (Format.pp_print_list
-        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_and.sep) pp)
-      fs
-  | Or(fs,_) ->
-    Format.fprintf fmt "(%a)"
-      (Format.pp_print_list
-        ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_or.sep) pp)
-      fs
+  | Final _ -> Format.pp_print_text fmt "final"
+  | Atom (a, _) -> Heap.pp fmt a
+  | Circle (f, _) -> Format.fprintf fmt "%a %a" pp_sym "◯" pp f
+  | Diamond (f, _) -> Format.fprintf fmt "%a %a" pp_sym "◇" pp f
+  | Box (f, _) -> Format.fprintf fmt "%a %a" pp_sym "□" pp f
+  | AG (tag, f, _) -> Format.fprintf fmt "AG%a %a" pp_tag tag pp f
+  | EG (tag, f, _) -> Format.fprintf fmt "EG%a %a" pp_tag tag pp f
+  | AF (f, _) -> Format.fprintf fmt "AF %a" pp f
+  | EF (f, _) -> Format.fprintf fmt "EF %a" pp f
+  | And (fs, _) ->
+      Format.fprintf fmt "(%a)"
+        (Format.pp_print_list
+           ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_and.sep)
+           pp)
+        fs
+  | Or (fs, _) ->
+      Format.fprintf fmt "(%a)"
+        (Format.pp_print_list
+           ~pp_sep:(fun fmt () -> Format.pp_print_text fmt symb_or.sep)
+           pp)
+        fs
 
 let to_string f = mk_to_string pp f
 
 (* atoms must be minimal to be considered first after unfolding *)
 let compare_upto_tags f g =
   let r = Int.compare (depth f) (depth g) in
-  if r<>0 then r else
-match (f,g) with
-| Final _, Final _ -> 0
-| Atom(a, _), Atom(b, _) -> Heap.compare a b
-| Circle(a,_), Circle(b,_)
-| Diamond(a,_), Diamond(b,_)
-| Box(a,_), Box(b,_)
-| AF(a,_), AF(b,_)
-| EF(a,_), EF(b,_)
-| AG (_, a, _), AG(_, b, _)
-| EG (_, a, _), EG(_, b, _) -> compare a b
-| And(a,_), And(b,_) | Or(a,_), Or(b,_) ->
-    let rec compare_list a b =
-      begin
-        match (a,b) with
-        | ([], []) -> 0
-        | ([], _) -> -1
-        | (_, []) -> 1
-        | (hd::tl, hd'::tl') ->
-            begin
-        match compare hd hd' with
-        | 0 -> compare_list tl tl'
-            | n -> n
+  if r <> 0 then r
+  else
+    match (f, g) with
+    | Final _, Final _ -> 0
+    | Atom (a, _), Atom (b, _) -> Heap.compare a b
+    | Circle (a, _), Circle (b, _)
+    | Diamond (a, _), Diamond (b, _)
+    | Box (a, _), Box (b, _)
+    | AF (a, _), AF (b, _)
+    | EF (a, _), EF (b, _)
+    | AG (_, a, _), AG (_, b, _)
+    | EG (_, a, _), EG (_, b, _) ->
+        compare a b
+    | And (a, _), And (b, _) | Or (a, _), Or (b, _) ->
+        let rec compare_list a b =
+          begin match (a, b) with
+          | [], [] -> 0
+          | [], _ -> -1
+          | _, [] -> 1
+          | hd :: tl, hd' :: tl' -> begin
+              match compare hd hd' with 0 -> compare_list tl tl' | n -> n
             end
-      end
-    in compare_list a b
-| Atom _, _ | _, Or _-> -1
-| Or _, _ | _, Atom _ -> 1
-| Circle _, _ | _, And _ -> -1
-| And _, _ | _, Circle _ -> 1
-| Diamond _, _ -> -1
-| Box _, _ -> 1
-| _, _ -> 1
+          end
+        in
+        compare_list a b
+    | Atom _, _ | _, Or _ -> -1
+    | Or _, _ | _, Atom _ -> 1
+    | Circle _, _ | _, And _ -> -1
+    | And _, _ | _, Circle _ -> 1
+    | Diamond _, _ -> -1
+    | Box _, _ -> 1
+    | _, _ -> 1
 
-let equal_upto_tags f g = (compare_upto_tags f g)=0
-
-let is_slformula f =
-  for_all (fun g -> is_atom g || is_or g) f
+let equal_upto_tags f g = compare_upto_tags f g = 0
+let is_slformula f = for_all (fun g -> is_atom g || is_or g) f
 
 let is_checkable f =
   match f with
   | Atom _ -> true
-  | Or (l,_) -> List.fold_left (fun acc x -> acc || is_atom x) false l
+  | Or (l, _) -> List.fold_left (fun acc x -> acc || is_atom x) false l
   | _ -> false
-  (*exists (fun g -> is_atom g) f *)
+(*exists (fun g -> is_atom g) f *)
 
 (* let rec norm = function *)
 (*   (\* flatten consecutive occurences of operators *\) *)
@@ -301,156 +268,180 @@ let is_checkable f =
 (*   let f' = fixpoint norm f in *)
 (*   if is_or f' then f' else mk_or (FormSet.singleton f')   *)
 
-let to_formula hs = Ord_constraints.empty, hs
+let to_formula hs = (Ord_constraints.empty, hs)
 
 let rec to_slformula t =
   match t with
-  | Final i -> invalid_arg ((string_of_int i) ^" -FINAL- to_slformula")
-  | Atom(g,_) -> to_formula [g]
-  | Or(fs,_) ->
-      let hs = Blist.fold_right (fun (_, hs) hs_acc -> hs @ hs_acc) (List.map to_slformula fs) [] in
+  | Final i -> invalid_arg (string_of_int i ^ " -FINAL- to_slformula")
+  | Atom (g, _) -> to_formula [ g ]
+  | Or (fs, _) ->
+      let hs =
+        Blist.fold_right
+          (fun (_, hs) hs_acc -> hs @ hs_acc)
+          (List.map to_slformula fs) []
+      in
       to_formula hs
-  | And(_,i) -> invalid_arg ((string_of_int i) ^" -AND- to_slformula " ^ to_string t)
-  | Circle(_,i) -> invalid_arg ((string_of_int i) ^ " -CIRCLE- to_slformula " ^ to_string t)
-  | Diamond(_,i) -> invalid_arg ((string_of_int i) ^" -DIAMOND- to_slformula " ^ to_string t)
-  | Box(_,i) -> invalid_arg ((string_of_int i) ^" -BOX- to_slformula " ^ to_string t)
-  | AG(_,_,i) -> invalid_arg ((string_of_int i) ^" -AG- to_slformula " ^ to_string t)
-  | EG(_,_,i) -> invalid_arg ((string_of_int i) ^" -EG- to_slformula " ^ to_string t)
-  | AF(_,i) -> invalid_arg ((string_of_int i) ^" -AF- to_slformula " ^ to_string t)
-  | EF(_,i) -> invalid_arg ((string_of_int i) ^" -EF- to_slformula " ^ to_string t)
+  | And (_, i) ->
+      invalid_arg (string_of_int i ^ " -AND- to_slformula " ^ to_string t)
+  | Circle (_, i) ->
+      invalid_arg (string_of_int i ^ " -CIRCLE- to_slformula " ^ to_string t)
+  | Diamond (_, i) ->
+      invalid_arg (string_of_int i ^ " -DIAMOND- to_slformula " ^ to_string t)
+  | Box (_, i) ->
+      invalid_arg (string_of_int i ^ " -BOX- to_slformula " ^ to_string t)
+  | AG (_, _, i) ->
+      invalid_arg (string_of_int i ^ " -AG- to_slformula " ^ to_string t)
+  | EG (_, _, i) ->
+      invalid_arg (string_of_int i ^ " -EG- to_slformula " ^ to_string t)
+  | AF (_, i) ->
+      invalid_arg (string_of_int i ^ " -AF- to_slformula " ^ to_string t)
+  | EF (_, i) ->
+      invalid_arg (string_of_int i ^ " -EF- to_slformula " ^ to_string t)
 
 let rec extract_checkable_slformula t =
   match t with
-  | Atom(g,_) -> to_formula [g]
-  | Or(fs,_) ->
-      let hs = Blist.fold_right (fun (_, hs) hs_acc -> hs @ hs_acc) (List.map extract_checkable_slformula fs) [] in
+  | Atom (g, _) -> to_formula [ g ]
+  | Or (fs, _) ->
+      let hs =
+        Blist.fold_right
+          (fun (_, hs) hs_acc -> hs @ hs_acc)
+          (List.map extract_checkable_slformula fs)
+          []
+      in
       to_formula hs
   | _ -> to_formula []
 
 let tags f =
   fold
-    begin fun g acc -> match g with
-    | EG (t,_,_) | AG(t,_,_) -> Tags.add t acc
-    | _ -> acc
+    begin fun g acc ->
+      match g with EG (t, _, _) | AG (t, _, _) -> Tags.add t acc | _ -> acc
     end
-    Tags.empty
-    f
+    Tags.empty f
 
 let outermost_tag f =
   match f with
-  | Diamond (EG (t,_,_),_)
-  | Box (AG (t,_,_),_)
-  | EG(t,_,_)
-  | AG(t,_,_) -> Tags.singleton t
+  | Diamond (EG (t, _, _), _)
+  | Box (AG (t, _, _), _)
+  | EG (t, _, _)
+  | AG (t, _, _) ->
+      Tags.singleton t
   | _ -> Tags.empty
 
 let rec subst_tags tagpairs f =
   match f with
   | Final _ | Atom _ -> f
-  | Circle (f,d) -> Circle (subst_tags tagpairs f, d)
-  | Diamond (f,d) -> Diamond (subst_tags tagpairs f, d)
-  | Box (f,d) -> Box (subst_tags tagpairs f, d)
-  | AF (f,d) -> AF (subst_tags tagpairs f, d)
-  | EF (f,d) -> EF (subst_tags tagpairs f, d)
-  | And (fs,d) -> And (List.map (subst_tags tagpairs) fs, d)
-  | Or (fs,d) -> Or (List.map (subst_tags tagpairs) fs, d)
-  | AG (tag,f,d) ->
-    AG (Tagpairs.apply_to_tag tagpairs tag, subst_tags tagpairs f, d)
-  | EG (tag,f,d) ->
-EG (Tagpairs.apply_to_tag tagpairs tag, subst_tags tagpairs f, d)
+  | Circle (f, d) -> Circle (subst_tags tagpairs f, d)
+  | Diamond (f, d) -> Diamond (subst_tags tagpairs f, d)
+  | Box (f, d) -> Box (subst_tags tagpairs f, d)
+  | AF (f, d) -> AF (subst_tags tagpairs f, d)
+  | EF (f, d) -> EF (subst_tags tagpairs f, d)
+  | And (fs, d) -> And (List.map (subst_tags tagpairs) fs, d)
+  | Or (fs, d) -> Or (List.map (subst_tags tagpairs) fs, d)
+  | AG (tag, f, d) ->
+      AG (Tagpairs.apply_to_tag tagpairs tag, subst_tags tagpairs f, d)
+  | EG (tag, f, d) ->
+      EG (Tagpairs.apply_to_tag tagpairs tag, subst_tags tagpairs f, d)
 
-let e_step tf = match tf with
-  | Circle (f,_)
-  | Box (f,_)
-  | Diamond (f,_) -> f
-  | _ -> let () = debug (fun () -> "e_step with formula " ^ to_string tf) in
-    invalid_arg "e_step"
+let e_step tf =
+  match tf with
+  | Circle (f, _) | Box (f, _) | Diamond (f, _) -> f
+  | _ ->
+      let () = debug (fun () -> "e_step with formula " ^ to_string tf) in
+      invalid_arg "e_step"
 
-let a_step tf = match tf with
-  | Circle (f,_)
-  | Box (f,_) -> f
-  | _ -> let () = debug (fun () -> "a_step with formula " ^ to_string tf) in
-    invalid_arg "a_step"
+let a_step tf =
+  match tf with
+  | Circle (f, _) | Box (f, _) -> f
+  | _ ->
+      let () = debug (fun () -> "a_step with formula " ^ to_string tf) in
+      invalid_arg "a_step"
 
 let vars f =
   fold
-begin fun g acc -> match g with
-      | Atom(h,_) -> Term.Set.union (Heap.vars h) acc
-      | _ -> acc
-end
-Term.Set.empty
-f
+    begin fun g acc ->
+      match g with Atom (h, _) -> Term.Set.union (Heap.vars h) acc | _ -> acc
+    end
+    Term.Set.empty f
 
 let complete_tags avoid f =
-let rec _complete_tags avoid f =
-  let wrap mk f n avoid =
-    let (f, used) = _complete_tags avoid f in
-    (mk f n, Tags.union avoid used) in
-  let do_list avoid fs =
-    let g (fs, avoid) f =
-      let (_, used) = _complete_tags avoid f in
-      (f::fs, Tags.union avoid used) in
-    let (fs, used) = Blist.fold_left g ([], avoid) fs in
-    (Blist.rev fs, used) in
-  match f with
-  | Final _ -> (f, avoid)
-  | Atom (h, n) ->
-    let h = Heap.complete_tags avoid h in
-    let used = Tags.union avoid (Heap.tags h) in
-    (Atom (h, n), used)
-  | Circle(f, n) -> wrap _mk_circle f n avoid
-  | Diamond(f, n) -> wrap _mk_diamond f n avoid
-  | Box(f, n) -> wrap _mk_box f n avoid
-  | AF(f, n) -> wrap _mk_af f n avoid
-  | EF(f, n) -> wrap _mk_ef f n avoid
-  | And(fs, n) -> Pair.map_left (Fun.swap _mk_and n) (do_list avoid fs)
-  | Or(fs, n) -> Pair.map_left (Fun.swap _mk_or n) (do_list avoid fs)
-  | AG(t, f, n) ->
-      let t = if Tags.is_anonymous t then Tags.fresh_fvar avoid else t in
-      let (f, used) = _complete_tags (Tags.add t avoid) f in
-      (AG(t, f, n), used)
-  | EG(t, f, n) ->
-      let t = if Tags.is_anonymous t then Tags.fresh_fvar avoid else t in
-      let (f, used) = _complete_tags (Tags.add t avoid) f in
-      (EG(t, f, n), used)
+  let rec _complete_tags avoid f =
+    let wrap mk f n avoid =
+      let f, used = _complete_tags avoid f in
+      (mk f n, Tags.union avoid used)
+    in
+    let do_list avoid fs =
+      let g (fs, avoid) f =
+        let _, used = _complete_tags avoid f in
+        (f :: fs, Tags.union avoid used)
+      in
+      let fs, used = Blist.fold_left g ([], avoid) fs in
+      (Blist.rev fs, used)
+    in
+    match f with
+    | Final _ -> (f, avoid)
+    | Atom (h, n) ->
+        let h = Heap.complete_tags avoid h in
+        let used = Tags.union avoid (Heap.tags h) in
+        (Atom (h, n), used)
+    | Circle (f, n) -> wrap _mk_circle f n avoid
+    | Diamond (f, n) -> wrap _mk_diamond f n avoid
+    | Box (f, n) -> wrap _mk_box f n avoid
+    | AF (f, n) -> wrap _mk_af f n avoid
+    | EF (f, n) -> wrap _mk_ef f n avoid
+    | And (fs, n) -> Pair.map_left (Fun.swap _mk_and n) (do_list avoid fs)
+    | Or (fs, n) -> Pair.map_left (Fun.swap _mk_or n) (do_list avoid fs)
+    | AG (t, f, n) ->
+        let t = if Tags.is_anonymous t then Tags.fresh_fvar avoid else t in
+        let f, used = _complete_tags (Tags.add t avoid) f in
+        (AG (t, f, n), used)
+    | EG (t, f, n) ->
+        let t = if Tags.is_anonymous t then Tags.fresh_fvar avoid else t in
+        let f, used = _complete_tags (Tags.add t avoid) f in
+        (EG (t, f, n), used)
   in
-Pair.left (_complete_tags (Tags.union avoid (tags f)) f)
+  Pair.left (_complete_tags (Tags.union avoid (tags f)) f)
 
 let rec parse_atom st =
   (attempt (parse_symb symb_final >>$ mk_final)
-    <|> attempt (parse_symb symb_circle >>
-  parse_atom|>> (fun inner -> mk_circle inner))
-    <|> attempt (parse_symb symb_box >>
-      parse_atom|>> (fun inner -> mk_box inner))
-    <|> attempt (parse_symb symb_diamond >>
-      parse_atom|>> (fun inner -> mk_diamond inner))
-    <|> attempt (parse_symb symb_ag >>
-      Tokens.parens parse_atom|>> (fun inner ->
-            mk_ag Tags.anonymous inner))
-    <|> attempt (parse_symb symb_eg >>
-      Tokens.parens parse_atom|>> (fun inner ->
-            mk_eg Tags.anonymous inner))
-    <|> attempt (parse_symb symb_af >>
-      Tokens.parens parse_atom|>> (fun inner -> mk_af inner))
-    <|> attempt (parse_symb symb_ef >>
-      Tokens.parens parse_atom|>> (fun inner -> mk_ef inner))
-    <|> attempt (parse_symb symb_or >>
-      Tokens.parens (sep_by1 parse_atom (parse_symb symb_comma) |>> fun (atoms) ->
-                    mk_or atoms))
-    <|> attempt (parse_symb symb_and >>
-      Tokens.parens (sep_by1 parse_atom (parse_symb symb_comma) |>> fun (atoms) ->
-                    mk_and atoms))
-    <|> attempt ((Heap.parse ~allow_tags:false) |>> (fun sf -> mk_atom sf))
-  ) st
+  <|> attempt
+        (parse_symb symb_circle >> parse_atom |>> fun inner -> mk_circle inner)
+  <|> attempt (parse_symb symb_box >> parse_atom |>> fun inner -> mk_box inner)
+  <|> attempt
+        (parse_symb symb_diamond >> parse_atom |>> fun inner -> mk_diamond inner)
+  <|> attempt
+        ( parse_symb symb_ag >> Tokens.parens parse_atom |>> fun inner ->
+          mk_ag Tags.anonymous inner )
+  <|> attempt
+        ( parse_symb symb_eg >> Tokens.parens parse_atom |>> fun inner ->
+          mk_eg Tags.anonymous inner )
+  <|> attempt
+        ( parse_symb symb_af >> Tokens.parens parse_atom |>> fun inner ->
+          mk_af inner )
+  <|> attempt
+        ( parse_symb symb_ef >> Tokens.parens parse_atom |>> fun inner ->
+          mk_ef inner )
+  <|> attempt
+        (parse_symb symb_or
+        >> Tokens.parens
+             ( sep_by1 parse_atom (parse_symb symb_comma) |>> fun atoms ->
+               mk_or atoms ))
+  <|> attempt
+        (parse_symb symb_and
+        >> Tokens.parens
+             ( sep_by1 parse_atom (parse_symb symb_comma) |>> fun atoms ->
+               mk_and atoms ))
+  <|> attempt (Heap.parse ~allow_tags:false |>> fun sf -> mk_atom sf))
+    st
 
 let parse st =
-  (sep_by1 parse_atom (parse_symb symb_or) >>= (fun atoms ->
-        let f = match atoms with
-          | [] -> mk_atom Heap.empty
-          | [f] -> f
-          | _ -> mk_or atoms in
-        return f
-    <?> "tempform")) st
+  ( sep_by1 parse_atom (parse_symb symb_or) >>= fun atoms ->
+    let f =
+      match atoms with
+      | [] -> mk_atom Heap.empty
+      | [ f ] -> f
+      | _ -> mk_or atoms
+    in
+    return f <?> "tempform" )
+    st
 
-let of_string s =
-  handle_reply (MParser.parse_string parse s ())
+let of_string s = handle_reply (MParser.parse_string parse s ())
