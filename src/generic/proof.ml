@@ -1,4 +1,5 @@
 open Lib
+open Str
 
 module type S = sig
   type t
@@ -70,21 +71,35 @@ module Make (Seq : Sequent.S) = struct
 
   let pp_dot fmt prf =
     let pp_node_id fmt idx = Format.fprintf fmt "node_%i" idx in
+    let html_escape =
+      let lt = regexp_string "<" in
+      let gt = regexp_string ">" in
+      let amp = regexp_string "&" in
+      let quot = regexp_string "\"" in
+      fun s ->
+        global_replace quot "&quot;"
+          (global_replace gt "&gt;"
+             (global_replace lt "&lt;" (global_replace amp "&amp;" s)))
+    in
     let pp_node (idx, node) =
       let () = Format.pp_print_cut fmt () in
       if Node.is_open node then
-        Format.fprintf fmt "%a [shape=box style=diagonals label=\"@[<h>%a@]\"]"
-          pp_node_id idx Seq.pp (Node.get_seq node)
+        Format.fprintf fmt "%a [shape=box style=diagonals label=\"@[<h>%s@]\"]"
+          pp_node_id idx
+          (global_replace (regexp_string "\"") "\\\""
+             (Seq.to_string (Node.get_seq node)))
       else if Node.is_backlink node then
-        Format.fprintf fmt "%a [shape=box label=\"@[<h>%a@]\"]" pp_node_id idx
-          Seq.pp (Node.get_seq node)
+        Format.fprintf fmt "%a [shape=box label=\"@[<h>%s@]\"]" pp_node_id idx
+          (global_replace (regexp_string "\"") "\\\""
+             (Seq.to_string (Node.get_seq node)))
       else
         let seq, rl = Node.dest node in
         Format.fprintf fmt
           "%a [shape=none label=<<TABLE BORDER=\"0\"><TR><TD> </TD><TD \
            ROWSPAN=\"2\" \
-           VALIGN=\"MIDDLE\">(%s)</TD></TR><HR/><TR><TD>@[<h>%a@]</TD></TR></TABLE>>]"
-          pp_node_id idx rl Seq.pp seq
+           VALIGN=\"MIDDLE\">(%s)</TD></TR><HR/><TR><TD>@[<h>%s@]</TD></TR></TABLE>>]"
+          pp_node_id idx (html_escape rl)
+          (html_escape (Seq.to_string seq))
     in
     let pp_edges (idx, node) =
       let pp_edge dst (vtps, prog) =
